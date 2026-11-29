@@ -321,7 +321,10 @@ public sealed class PdfService
 
                     SummaryRow("Suma pozycji netto:", Money(calc.ItemsNet));
                     if (calc.DiscountAmount > 0)
-                        SummaryRow($"Rabat ({calc.DiscountPercent:0.##}%):", $"-{Money(calc.DiscountAmount)}", muted: true);
+                    {
+                        var discountLabel = calc.DiscountPercent > 0 ? $"Rabat ({calc.DiscountPercent:0.##}%):" : "Rabat:";
+                        SummaryRow(discountLabel, $"-{Money(calc.DiscountAmount)}", muted: true);
+                    }
                     if (calc.PackagingCost > 0)
                         SummaryRow("Pakowanie:", Money(calc.PackagingCost), muted: true);
                     if (calc.ShippingCost > 0)
@@ -596,7 +599,8 @@ public sealed class PdfService
                         if (calc.ShippingCost > 0) R("Wysyłka", calc.ShippingCost);
                         t.Cell().ColumnSpan(2).PaddingVertical(3).LineHorizontal(0.75f).LineColor(BorderLight);
                         R("Koszt całkowity", calc.TotalCost, bold: true, color: Black);
-                        if (calc.DiscountAmount > 0) R($"Rabat zlecenia (-{calc.DiscountPercent:0.##}%)", -calc.DiscountAmount, color: TextMuted);
+                        if (calc.DiscountAmount > 0)
+                            R(calc.DiscountPercent > 0 ? $"Rabat zlecenia (-{calc.DiscountPercent:0.##}%)" : "Rabat zlecenia", -calc.DiscountAmount, color: TextMuted);
                         if (calc.MinimumOrderSurcharge > 0) R("Dopłata do minimum", calc.MinimumOrderSurcharge, color: TextMuted);
                         R("Przychód netto", calc.TotalNet, bold: true, color: Black);
                         if (calc.VatRate > 0m)
