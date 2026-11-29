@@ -758,6 +758,26 @@ public partial class QuoteEditorViewModel : ObservableObject
             return false;
         }
 
+        var parts = (PreviewNumber ?? "").Trim().Split('/');
+        if (parts.Length != 3
+            || !int.TryParse(parts[0], out int year) || year < 2000 || year > 2100
+            || !int.TryParse(parts[1], out int month) || month < 1 || month > 12
+            || !int.TryParse(parts[2], out int seq) || seq < 1)
+        {
+            _services.Notify("Nieprawidłowy numer wyceny. Użyj formatu RRRR/MM/NNN (np. 2026/11/001).", isError: true);
+            return false;
+        }
+
+        if (await _services.Data.IsQuoteNumberTakenAsync(year, month, seq, Quote.Id))
+        {
+            _services.Notify($"Wycena o numerze {Quote.FormatNumber(year, month, seq)} już istnieje.", isError: true);
+            return false;
+        }
+
+        Quote.Year = year;
+        Quote.Month = month;
+        Quote.Sequence = seq;
+
         Recalculate();
         await _services.Data.SaveQuoteAsync(Quote);
         PreviewNumber = Quote.Number;

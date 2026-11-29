@@ -133,6 +133,27 @@ public partial class QuotesListViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task ClearAllQuotesAsync()
+    {
+        if (_all.Count == 0)
+        {
+            _services.Notify("Historia wycen jest już pusta.");
+            return;
+        }
+        var confirmed = FlowConfirmDialog.Confirm(
+            "Czyszczenie historii wycen",
+            $"Czy na pewno usunąć WSZYSTKIE wyceny ({_all.Count} szt.)?\n\nTej operacji nie można cofnąć.",
+            confirmLabel: "Usuń wszystkie",
+            isDestructive: true);
+        if (!confirmed) return;
+
+        await _services.Data.DeleteAllQuotesAsync();
+        SelectedQuote = null;
+        await LoadAsync();
+        _services.Notify("Wyczyszczono wszystkie wyceny.");
+    }
+
+    [RelayCommand]
     private async Task ExportClientPdfAsync(Quote? quote) => await ExportPdfAsync(quote ?? SelectedQuote, isInternal: false);
 
     [RelayCommand]

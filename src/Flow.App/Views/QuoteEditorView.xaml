@@ -40,12 +40,17 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource PageHeader}"
+                <TextBlock Text="Wycena"
+                           Style="{StaticResource PageHeader}"
                            VerticalAlignment="Center"
-                           Typography.NumeralAlignment="Tabular"
-                           Margin="0,0,14,0">
-                    <Run Text="Wycena " /><Run Text="{Binding PreviewNumber, Mode=OneWay}" />
-                </TextBlock>
+                           Margin="0,0,10,0" />
+                <TextBox Style="{StaticResource FlowInput}"
+                         Width="138" Height="36"
+                         FontFamily="Consolas" FontSize="15" FontWeight="Bold"
+                         VerticalContentAlignment="Center"
+                         Margin="0,0,14,0"
+                         ToolTip="Numer wyceny w formacie RRRR/MM/NNN (edytowalny)"
+                         Text="{Binding PreviewNumber, UpdateSourceTrigger=PropertyChanged}" />
                 <ComboBox Width="176"
                           Height="40"
                           ItemsSource="{Binding StatusOptions}"

@@ -225,6 +225,24 @@ public sealed class DataService
         await ctx.Quotes.Where(q => q.Id == id).ExecuteDeleteAsync();
     }
 
+    public async Task DeleteAllQuotesAsync()
+    {
+        await using var ctx = Ctx();
+        await using var tx = await ctx.Database.BeginTransactionAsync();
+        await ctx.QuoteItemAmsUsages.ExecuteDeleteAsync();
+        await ctx.FilamentUsages.ExecuteDeleteAsync();
+        await ctx.QuoteItems.ExecuteDeleteAsync();
+        await ctx.Quotes.ExecuteDeleteAsync();
+        await tx.CommitAsync();
+    }
+
+    public async Task<bool> IsQuoteNumberTakenAsync(int year, int month, int sequence, int excludeQuoteId = 0)
+    {
+        await using var ctx = Ctx();
+        return await ctx.Quotes.AnyAsync(q =>
+            q.Year == year && q.Month == month && q.Sequence == sequence && q.Id != excludeQuoteId);
+    }
+
     /// <summary>Tworzy kopię wyceny jako nowy szkic (bez zapisu).</summary>
     public async Task<Quote?> DuplicateQuoteAsync(int id, CompanySettings settings)
     {

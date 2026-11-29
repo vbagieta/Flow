@@ -10,20 +10,25 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Pasek górny: akcje wybranej wyceny ukryte dopóki nic nie jest zaznaczone (bez zduplikowanego przycisku Nowa wycena) -->
+        <!-- Pasek górny: akcje wybranej wyceny + wyczyszczenie wszystkich -->
         <DockPanel Grid.Row="0" Margin="0,0,0,14">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
-                        Visibility="{Binding SelectedQuote, Converter={StaticResource BoolToVis}}">
-                <ui:Button Content="Otwórz" Icon="{ui:SymbolIcon Open24}" Appearance="Primary" Margin="0,0,8,0"
-                           Command="{Binding OpenSelectedCommand}" />
-                <ui:Button Content="PDF klient" Icon="{ui:SymbolIcon DocumentPdf24}" Appearance="Secondary" Margin="0,0,8,0"
-                           Command="{Binding ExportClientPdfCommand}" />
-                <ui:Button Content="PDF wewn." Icon="{ui:SymbolIcon DocumentTable24}" Appearance="Secondary" Margin="0,0,8,0"
-                           Command="{Binding ExportInternalPdfCommand}" />
-                <ui:Button Content="Duplikuj" Icon="{ui:SymbolIcon Copy20}" Appearance="Secondary" Margin="0,0,8,0"
-                           Command="{Binding DuplicateCommand}" />
-                <ui:Button Content="Usuń" Icon="{ui:SymbolIcon Delete20}" Style="{StaticResource DestructiveButton}"
-                           Command="{Binding DeleteCommand}" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                            Visibility="{Binding SelectedQuote, Converter={StaticResource BoolToVis}}">
+                    <ui:Button Content="Otwórz" Icon="{ui:SymbolIcon Open24}" Appearance="Primary" Margin="0,0,8,0"
+                               Command="{Binding OpenSelectedCommand}" />
+                    <ui:Button Content="PDF klient" Icon="{ui:SymbolIcon DocumentPdf24}" Appearance="Secondary" Margin="0,0,8,0"
+                               Command="{Binding ExportClientPdfCommand}" />
+                    <ui:Button Content="PDF wewn." Icon="{ui:SymbolIcon DocumentTable24}" Appearance="Secondary" Margin="0,0,8,0"
+                               Command="{Binding ExportInternalPdfCommand}" />
+                    <ui:Button Content="Duplikuj" Icon="{ui:SymbolIcon Copy20}" Appearance="Secondary" Margin="0,0,8,0"
+                               Command="{Binding DuplicateCommand}" />
+                    <ui:Button Content="Usuń" Icon="{ui:SymbolIcon Delete20}" Style="{StaticResource DestructiveButton}" Margin="0,0,8,0"
+                               Command="{Binding DeleteCommand}" />
+                </StackPanel>
+                <ui:Button Content="Wyczyść wszystkie" Icon="{ui:SymbolIcon Delete24}"
+                           Style="{StaticResource DestructiveButton}"
+                           Command="{Binding ClearAllQuotesCommand}" />
             </StackPanel>
             <StackPanel>
                 <TextBlock Text="Historia wycen" Style="{StaticResource PageHeader}" />
