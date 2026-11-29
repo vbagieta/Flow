@@ -92,7 +92,6 @@ public partial class QuoteEditorViewModel : ObservableObject
         _settings = await _services.Data.GetSettingsAsync();
         var q = DataService.NewQuote(_settings);
         LoadQuoteInstance(q);
-        AddManualItem();
         PreviewNumber = await _services.Data.PeekNextNumberAsync(q.CreatedAt);
     }
 
