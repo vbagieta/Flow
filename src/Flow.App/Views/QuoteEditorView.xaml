@@ -985,7 +985,7 @@
                           Style="{StaticResource FlowPanelExpander}"
                           IsExpanded="True">
                     <Expander.Header>
-                        <TextBlock Text="Koszty / Rabaty / Uwagi / Parametry" FontSize="13.5" FontWeight="SemiBold"
+                        <TextBlock Text="Szczegóły i rozliczenia" FontSize="13.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
                     </Expander.Header>
 
@@ -1241,25 +1241,12 @@
                                 <Border Height="1" Background="{DynamicResource FlowBorderSubtle}" Margin="0,0,0,10" />
                                 <TextBlock Text="Stawki i narzuty zlecenia" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
 
-                                <Grid Margin="0,0,0,8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="10" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Marża" Style="{StaticResource FieldLabel}" />
-                                        <TextBox Style="{StaticResource FlowNumericInput}"
-                                                 controls:InputHelper.Unit="%"
-                                                 Text="{Binding Quote.MarginPercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Rabat na zlecenie" Style="{StaticResource FieldLabel}" />
-                                        <TextBox Style="{StaticResource FlowNumericInput}"
-                                                 controls:InputHelper.Unit="%"
-                                                 Text="{Binding Quote.DiscountPercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
-                                    </StackPanel>
-                                </Grid>
+                                <StackPanel Margin="0,0,0,8">
+                                    <TextBlock Text="Marża" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}"
+                                             controls:InputHelper.Unit="%"
+                                             Text="{Binding Quote.MarginPercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
 
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
