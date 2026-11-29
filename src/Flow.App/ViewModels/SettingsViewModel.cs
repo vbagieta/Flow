@@ -8,6 +8,8 @@ using Flow.App.Controls;
 using Flow.Core.Models;
 using Flow.Infrastructure;
 using Flow.Infrastructure.Backup;
+using Flow.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Win32;
 
 namespace Flow.App.ViewModels;
