@@ -26,10 +26,10 @@
                 <ModelVisual3D x:Name="LightsVisual">
                     <ModelVisual3D.Content>
                         <Model3DGroup>
-                            <AmbientLight Color="#556677" />
-                            <DirectionalLight Color="#FFFFFF" Direction="-0.5,-0.7,-1.0" />
-                            <DirectionalLight Color="#88AACC" Direction="0.8,0.6,-0.4" />
-                            <DirectionalLight Color="#445566" Direction="0.2,-0.5,0.9" />
+                            <AmbientLight Color="#2A2E35" />
+                            <DirectionalLight Color="#E5E7EB" Direction="-0.45,-0.65,-1.0" />
+                            <DirectionalLight Color="#6B7280" Direction="0.85,0.45,-0.25" />
+                            <DirectionalLight Color="#374151" Direction="0.2,-0.5,0.9" />
                         </Model3DGroup>
                     </ModelVisual3D.Content>
                 </ModelVisual3D>

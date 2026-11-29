@@ -215,4 +215,79 @@ public partial class SettingsViewModel : ObservableObject
         AppPaths.EnsureDirectories();
         AppServices.OpenWithDefaultApp(AppPaths.BackupsDir);
     }
+
+    [RelayCommand]
+    private void DeleteAllBackups()
+    {
+        AppPaths.EnsureDirectories();
+        var files = Directory.EnumerateFiles(AppPaths.BackupsDir, $"*{BackupService.FileExtension}").ToList();
+        if (files.Count == 0)
+        {
+            _services.Notify("Brak kopii zapasowych do usunięcia.");
+            return;
+        }
+
+        var confirmed = FlowConfirmDialog.Confirm(
+            "Usuwanie wszystkich kopii zapasowych",
+            $"Czy na pewno usunąć wszystkie kopie zapasowe ({files.Count} szt.) z folderu kopii?\n\nTej operacji nie można cofnąć.",
+            confirmLabel: "Usuń wszystkie",
+            isDestructive: true);
+        if (!confirmed) return;
+
+        foreach (var f in files)
+        {
+            try { File.Delete(f); } catch { }
+        }
+
+        Backups.Clear();
+        _services.Notify($"Usunięto {files.Count} kopii zapasowych.");
+    }
+
+    [RelayCommand]
+    private async Task ClearAllDataAsync()
+    {
+        var confirmed = FlowConfirmDialog.Confirm(
+            "Czyszczenie danych aplikacji",
+            "Czy na pewno usunąć WSZYSTKIE dane aplikacji (wyceny, filamenty, drukarki, klientów, ustawienia oraz załączone pliki modeli 3D)?\n\nKopie zapasowe nie zostaną usunięte. Tej operacji nie można cofnąć.",
+            confirmLabel: "Wyczyść dane",
+            isDestructive: true);
+        if (!confirmed) return;
+
+        try
+        {
+            await using (var ctx = FlowDbContext.Create())
+            {
+                await ctx.Database.ExecuteSqlRawAsync("""
+                    DELETE FROM "QuoteItemAmsUsages";
+                    DELETE FROM "FilamentUsages";
+                    DELETE FROM "QuoteItems";
+                    DELETE FROM "Quotes";
+                    DELETE FROM "PrinterAmsUnits";
+                    DELETE FROM "PrinterPowerProfiles";
+                    DELETE FROM "Printers";
+                    DELETE FROM "Filaments";
+                    DELETE FROM "Customers";
+                    DELETE FROM "QuantityDiscountTiers";
+                    DELETE FROM "CompanySettings";
+                    """);
+            }
+
+            if (Directory.Exists(AppPaths.FilesDir))
+            {
+                foreach (var file in Directory.EnumerateFiles(AppPaths.FilesDir))
+                {
+                    try { File.Delete(file); } catch { }
+                }
+            }
+
+            DatabaseInitializer.Initialize();
+            await LoadAsync();
+            _services.RaiseDatabaseRestored();
+            _services.Notify("Wyczyszczono wszystkie dane aplikacji.");
+        }
+        catch (Exception ex)
+        {
+            _services.Notify("Nie udało się wyczyścić danych: " + ex.Message, isError: true);
+        }
+    }
 }

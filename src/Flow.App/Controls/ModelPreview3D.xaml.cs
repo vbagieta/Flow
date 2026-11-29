@@ -133,13 +133,13 @@ public partial class ModelPreview3D : UserControl
         geom.TriangleIndices = indices;
         geom.Freeze();
 
-        var color = Colors.White;
+        var color = Color.FromRgb(209, 213, 219); // #D1D5DB — bez przepalenia bieli
         var matGroup = new MaterialGroup();
         matGroup.Children.Add(new DiffuseMaterial(new SolidColorBrush(color)));
-        matGroup.Children.Add(new SpecularMaterial(new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)), 28));
+        matGroup.Children.Add(new SpecularMaterial(new SolidColorBrush(Color.FromArgb(42, 255, 255, 255)), 18));
         matGroup.Freeze();
 
-        var backMat = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(220, 220, 225)));
+        var backMat = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(120, 125, 135)));
         backMat.Freeze();
 
         var model = new GeometryModel3D(geom, matGroup) { BackMaterial = backMat };
@@ -227,7 +227,7 @@ public partial class ModelPreview3D : UserControl
             var geom = new MeshGeometry3D { Positions = positions, TriangleIndices = indices };
             geom.Freeze();
 
-            Color col = Colors.White;
+            Color col = Color.FromRgb(209, 213, 219);
             var mat = new DiffuseMaterial(new SolidColorBrush(col));
             mat.Freeze();
             var gm = new GeometryModel3D(geom, mat) { BackMaterial = mat };
@@ -279,7 +279,7 @@ public partial class ModelPreview3D : UserControl
         indices.Freeze();
         var geom = new MeshGeometry3D { Positions = positions, TriangleIndices = indices };
         geom.Freeze();
-        var mat = new EmissiveMaterial(new SolidColorBrush(Color.FromRgb(45, 58, 78)));
+        var mat = new EmissiveMaterial(new SolidColorBrush(Color.FromRgb(32, 34, 40)));
         mat.Freeze();
         var model = new GeometryModel3D(geom, mat) { BackMaterial = mat };
         model.Freeze();
