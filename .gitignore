@@ -1,0 +1,14 @@
+# Build artifacts
+bin/
+obj/
+publish/
+installer/output/
+
+# IDE / User files
+.vs/
+*.user
+*.suo
+*.db
+*.db-shm
+*.db-wal
+design.db

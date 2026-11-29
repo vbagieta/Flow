@@ -1,0 +1,1256 @@
+<UserControl x:Class="Flow.App.Views.QuoteEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:Flow.App.Controls"
+             AllowDrop="True"
+             DragOver="Root_DragOver"
+             Drop="Root_Drop">
+    <Grid Margin="18,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ==================== 1. GÓRNY PASEK AKCJI ==================== -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:Button x:Name="ExportPdfButton"
+                           Content="Eksportuj PDF ▾"
+                           Icon="{ui:SymbolIcon DocumentPdf24}"
+                           Appearance="Secondary"
+                           Margin="0,0,8,0"
+                           Click="ExportPdfButton_Click">
+                    <ui:Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="PDF dla klienta (oferta)"
+                                      Command="{Binding ExportClientPdfCommand}" />
+                            <MenuItem Header="PDF wewnętrzny (koszty i marża)"
+                                      Command="{Binding ExportInternalPdfCommand}" />
+                        </ContextMenu>
+                    </ui:Button.ContextMenu>
+                </ui:Button>
+
+                <ui:Button Content="Zapisz"
+                           Icon="{ui:SymbolIcon Save24}"
+                           Appearance="Primary"
+                           Padding="18,7"
+                           Command="{Binding SaveCommand}" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource PageHeader}"
+                           VerticalAlignment="Center"
+                           Typography.NumeralAlignment="Tabular"
+                           Margin="0,0,14,0">
+                    <Run Text="Wycena " /><Run Text="{Binding PreviewNumber, Mode=OneWay}" />
+                </TextBlock>
+                <ComboBox Width="176"
+                          Height="40"
+                          ItemsSource="{Binding StatusOptions}"
+                          SelectedItem="{Binding Quote.Status}"
+                          VerticalAlignment="Center">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="8" Height="8" Margin="0,0,8,0"
+                                         Fill="{Binding Converter={StaticResource StatusBrush}}" />
+                                <TextBlock Text="{Binding Converter={StaticResource StatusPolish}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Text="{Binding ImportStatusText}"
+                           Margin="14,0,0,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource FlowTextSecondary}" FontWeight="SemiBold"
+                           Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ==================== PASEK METADANYCH (RÓWNE 50/50) ==================== -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Nazwa zlecenia" Style="{StaticResource FieldLabel}" />
+                    <TextBox Style="{StaticResource FlowInput}"
+                             controls:InputHelper.Placeholder="Tytuł"
+                             Text="{Binding Quote.Title, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Klient" Style="{StaticResource FieldLabel}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="40" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0"
+                                  ItemsSource="{Binding AvailableCustomers}"
+                                  SelectedItem="{Binding SelectedCustomer}"
+                                  DisplayMemberPath="DisplayName" />
+                        <ui:Button Grid.Column="2"
+                                   Style="{StaticResource FlowSquareIconButton}"
+                                   Icon="{ui:SymbolIcon Dismiss16}"
+                                   ToolTip="Wyczyść klienta"
+                                   Command="{Binding ClearCustomerCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ==================== GŁÓWNY UKŁAD 3-KOLUMNOWY ==================== -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="264" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" MinWidth="460" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="360" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ==================== 2. LEWA KOLUMNA: STREFĄ DRAG & DROP + POZYCJE ==================== -->
+            <Expander x:Name="LeftDropColumn"
+                      Grid.Column="0"
+                      Style="{StaticResource FlowPanelExpander}"
+                      IsExpanded="True"
+                      AllowDrop="True"
+                      DragOver="LeftColumn_DragOver"
+                      DragLeave="LeftColumn_DragLeave"
+                      Drop="LeftColumn_Drop">
+                <Expander.Header>
+                    <DockPanel HorizontalAlignment="Stretch">
+                        <Border DockPanel.Dock="Right" Background="{DynamicResource FlowBadgeBg}"
+                                CornerRadius="4" Padding="7,2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Quote.Items.Count}" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource FlowBadgeText}"
+                                       Typography.NumeralAlignment="Tabular" />
+                        </Border>
+                        <TextBlock Text="Pozycje wyceny" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Expander.Header>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <ui:Button x:Name="AddItemMenuButton"
+                                   Content="Dodaj pozycję / plik"
+                                   Icon="{ui:SymbolIcon Add20}"
+                                   Appearance="Secondary"
+                                   HorizontalAlignment="Stretch"
+                                   FontSize="12.5"
+                                   Click="AddItemMenuButton_Click">
+                            <ui:Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Importuj plik (G-code / 3MF / STL)..."
+                                              Command="{Binding ImportFileToNewItemCommand}" />
+                                    <MenuItem Header="Dodaj pozycję ręcznie"
+                                              Command="{Binding AddManualItemCommand}" />
+                                </ContextMenu>
+                            </ui:Button.ContextMenu>
+                        </ui:Button>
+                    </StackPanel>
+
+                    <TextBlock DockPanel.Dock="Bottom"
+                               Text="Przeciągnij tutaj pliki G-code, 3MF lub STL"
+                               FontSize="11"
+                               Foreground="{DynamicResource FlowTextMuted}"
+                               HorizontalAlignment="Center"
+                               Margin="0,8,0,0" />
+
+                    <!-- Lista kart pozycji -->
+                    <ListBox ItemsSource="{Binding Quote.Items}"
+                             SelectedItem="{Binding SelectedItem}"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,6" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="ItemCard"
+                                                    Background="{DynamicResource FlowCardSubtleBg}"
+                                                    BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="10,9"
+                                                    Cursor="Hand">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="ItemCard" Property="Background" Value="{DynamicResource FlowRowHoverBg}" />
+                                                    <Setter TargetName="ItemCard" Property="BorderBrush" Value="{DynamicResource FlowRowSelectedBorder}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="ItemCard" Property="Background" Value="{DynamicResource FlowRowSelectedBg}" />
+                                                    <Setter TargetName="ItemCard" Property="BorderBrush" Value="{DynamicResource FlowTextPrimary}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <DockPanel.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Duplikuj pozycję"
+                                                      Command="{Binding DataContext.DuplicateItemCommand, Source={x:Reference LeftDropColumn}}"
+                                                      CommandParameter="{Binding}" />
+                                            <MenuItem Header="Usuń pozycję"
+                                                      Command="{Binding DataContext.RemoveItemCommand, Source={x:Reference LeftDropColumn}}"
+                                                      CommandParameter="{Binding}" />
+                                        </ContextMenu>
+                                    </DockPanel.ContextMenu>
+
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                        <!-- Czerwony wskaźnik brakujących parametrów / walidacji -->
+                                        <Ellipse Width="8" Height="8"
+                                                 Fill="{DynamicResource FlowDanger}"
+                                                 Margin="0,0,6,0"
+                                                 VerticalAlignment="Center"
+                                                 ToolTip="{Binding ConfigurationWarningTooltip}"
+                                                 Visibility="{Binding HasConfigurationWarning, Converter={StaticResource BoolToVis}}" />
+                                        <TextBlock Text="{Binding CachedNetTotal, Mode=OneWay, Converter={StaticResource Money}}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   VerticalAlignment="Center" />
+                                        <ui:Button Icon="{ui:SymbolIcon MoreVertical16}"
+                                                   Appearance="Transparent"
+                                                   Padding="3,2"
+                                                   Margin="2,0,-4,0"
+                                                   ToolTip="Opcje pozycji"
+                                                   Click="ItemCardMenuButton_Click" />
+                                    </StackPanel>
+
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontSize="12.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock FontSize="11" Margin="0,2,0,0"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   Foreground="{DynamicResource FlowTextMuted}">
+                                            <Run Text="{Binding Quantity, Mode=OneWay}" /><Run Text=" szt.  •  " />
+                                            <Run Text="{Binding PrintHours, Mode=OneWay}" /><Run Text="h " />
+                                            <Run Text="{Binding PrintMinutes, Mode=OneWay, StringFormat=00}" /><Run Text="m" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Expander>
+
+            <!-- ==================== 3. ŚRODKOWA KOLUMNA: EDYTOR + STICKY FOOTER ==================== -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <ScrollViewer Grid.Row="0"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="0,0,6,0">
+                    <StackPanel Margin="0,0,0,10">
+                        <Border Style="{StaticResource CardBorder}"
+                                Padding="28,40"
+                                Visibility="{Binding SelectedItem, Converter={StaticResource InvBoolToVis}}">
+                            <StackPanel HorizontalAlignment="Center">
+                                <ui:SymbolIcon Symbol="Cube24" FontSize="38" Foreground="{DynamicResource FlowTextMuted}" HorizontalAlignment="Center" />
+                                <TextBlock Text="Brak wybranej pozycji" FontSize="16" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource FlowTextPrimary}" HorizontalAlignment="Center" Margin="0,10,0,4" />
+                                <TextBlock Text="Przeciągnij plik G-code / 3MF / STL na lewą kolumnę lub dodaj pozycję."
+                                           Style="{StaticResource MutedCaption}" TextAlignment="Center" Margin="0,0,0,14" />
+                                <ui:Button Content="Dodaj pozycję ręcznie" Icon="{ui:SymbolIcon Add24}" Appearance="Secondary"
+                                           HorizontalAlignment="Center" Command="{Binding AddManualItemCommand}" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Visibility="{Binding SelectedItem, Converter={StaticResource BoolToVis}}">
+                            <!-- Podgląd 3D -->
+                            <controls:ModelPreview3D x:Name="Preview3D"
+                                                     Height="240"
+                                                     Margin="0,0,0,10"
+                                                     Visibility="{Binding SelectedItem.HasSourceFile, Converter={StaticResource BoolToVis}}" />
+
+                            <!-- SEKCJA 1: Plik i podstawowe dane -->
+                            <Expander Style="{StaticResource FlowSectionExpander}" IsExpanded="True">
+                                <Expander.Header>
+                                    <Grid HorizontalAlignment="Stretch">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="16" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <DockPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <Border DockPanel.Dock="Left" Style="{StaticResource StepBadgeBorder}">
+                                                <TextBlock Text="1" Style="{StaticResource StepBadgeText}" />
+                                            </Border>
+                                            <TextBlock Text="Plik i podstawowe dane" FontSize="13.5" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock FontSize="11.5" Foreground="{DynamicResource FlowTextMuted}"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0"
+                                                       Text="{Binding SelectedItem.SourceFileName}" />
+                                            <Border Background="{DynamicResource FlowBadgeBg}" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
+                                                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FlowBadgeText}"
+                                                           Typography.NumeralAlignment="Tabular">
+                                                    <Run Text="Łącznie: " /><Run Text="{Binding SelectedItemCalculation.Quantity, Mode=OneWay}" /><Run Text=" szt. (" /><Run Text="{Binding SelectedItemCalculation.Prints, Mode=OneWay}" /><Run Text=" wydr.)" />
+                                                </TextBlock>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                </Expander.Header>
+
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Nazwa pozycji (widoczna na PDF)" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowInput}"
+                                                     Text="{Binding SelectedItem.Name, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <ui:Button Grid.Column="2"
+                                                   Style="{StaticResource FlowSquareIconButton}"
+                                                   Icon="{ui:SymbolIcon ArrowSync20}"
+                                                   ToolTip="Podmień lub wczytaj plik G-code / 3MF / STL do tej pozycji"
+                                                   Command="{Binding ImportFileToSelectedItemCommand}" />
+                                    </Grid>
+
+                                    <TextBlock Text="Opis pozycji dla klienta (opcjonalny)" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowInput}"
+                                             controls:InputHelper.Placeholder="Opis"
+                                             Text="{Binding SelectedItem.Description, UpdateSourceTrigger=PropertyChanged}"
+                                             Margin="0,0,0,10" />
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Zamówiona ilość" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                     controls:InputHelper.Unit="szt."
+                                                     Text="{Binding SelectedItem.Quantity, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Sztuk na 1 wydruk" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                     controls:InputHelper.Unit="szt."
+                                                     Text="{Binding SelectedItem.PiecesPerPrint, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="Rabat ilościowy" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                     controls:InputHelper.Unit="%"
+                                                     Text="{Binding SelectedItem.QuantityDiscountPercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Expander>
+
+                            <!-- SEKCJA 2: Drukarka i czas druku -->
+                            <Expander Style="{StaticResource FlowSectionExpander}" IsExpanded="True">
+                                <Expander.Header>
+                                    <Grid HorizontalAlignment="Stretch">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="16" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Style="{StaticResource StepBadgeBorder}">
+                                                <TextBlock Text="2" Style="{StaticResource StepBadgeText}" />
+                                            </Border>
+                                            <TextBlock Text="Drukarka i czas druku" FontSize="13.5" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" />
+                                            <Border Background="{DynamicResource FlowDangerBg}"
+                                                    BorderBrush="{DynamicResource FlowDangerBorder}" BorderThickness="1"
+                                                    CornerRadius="4" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                    Visibility="{Binding IsPrinterMissing, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="Wymagane" FontSize="10.5" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource FlowDanger}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" FontSize="11.5" Typography.NumeralAlignment="Tabular"
+                                                   Foreground="{DynamicResource FlowTextMuted}"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Run Text="{Binding SelectedItem.PrinterName, Mode=OneWay}" />
+                                            <Run Text="  •  " />
+                                            <Run Text="{Binding SelectedItemCalculation.TotalPrintHours, Mode=OneWay, Converter={StaticResource HoursFmt}}" />
+                                        </TextBlock>
+                                    </Grid>
+                                </Expander.Header>
+
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="1*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="1*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Drukarka" Style="{StaticResource FieldLabel}" />
+                                            <ComboBox ItemsSource="{Binding AvailablePrinters}"
+                                                      SelectedItem="{Binding SelectedItemPrinter}"
+                                                      DisplayMemberPath="DisplayName" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Czas wydruku" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                     controls:InputHelper.Unit="h"
+                                                     Text="{Binding SelectedItem.PrintHours, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text=" " Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                     controls:InputHelper.Unit="min"
+                                                     Text="{Binding SelectedItem.PrintMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Tryb Multi-Nozzle (widoczny tylko gdy drukarka obsługuje Multi-Nozzle) -->
+                                    <Border Background="{DynamicResource FlowCardSubtleBg}"
+                                            BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                            CornerRadius="8" Padding="12,10" Margin="0,0,0,10"
+                                            Visibility="{Binding SelectedItem.PrinterMultiNozzleEnabled, Converter={StaticResource BoolToVis}}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                       FontFamily="Consolas" FontSize="11.5"
+                                                       Foreground="{DynamicResource FlowTextMuted}"
+                                                       Typography.NumeralAlignment="Tabular">
+                                                <Run Text="+" /><Run Text="{Binding SelectedItem.PrinterMultiNozzlePowerWatts, Mode=OneWay, StringFormat=0.#}" /><Run Text=" W" />
+                                            </TextBlock>
+                                            <CheckBox Style="{StaticResource FlowToggleSwitch}"
+                                                      Content="Tryb Multi-Nozzle (2+ dysze)"
+                                                      IsChecked="{Binding SelectedItem.UseMultiNozzle}"
+                                                      VerticalAlignment="Center"
+                                                      FontWeight="Medium" />
+                                        </DockPanel>
+                                    </Border>
+
+                                    <!-- Podpięte jednostki AMS (widoczne tylko gdy drukarka posiada jednostki AMS) -->
+                                    <Border Background="{DynamicResource FlowCardSubtleBg}"
+                                            BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                            CornerRadius="8" Padding="12,10" Margin="0,0,0,10"
+                                            Visibility="{Binding SelectedItem.AmsUsages.Count, Converter={StaticResource BoolToVis}}">
+                                        <StackPanel>
+                                            <TextBlock Text="Systemy AMS podpięte do drukarki"
+                                                       FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource FlowTextPrimary}"
+                                                       Margin="0,0,0,6" />
+                                            <ItemsControl ItemsSource="{Binding SelectedItem.AmsUsages}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{DynamicResource FlowInputBg}"
+                                                                BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                                                BorderThickness="1" CornerRadius="6"
+                                                                Padding="10,8" Margin="0,4,0,0">
+                                                            <StackPanel>
+                                                                <DockPanel>
+                                                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                                               FontFamily="Consolas" FontSize="11"
+                                                                               Foreground="{DynamicResource FlowTextMuted}"
+                                                                               Typography.NumeralAlignment="Tabular">
+                                                                        <Run Text="+" /><Run Text="{Binding FeedPowerWatts, Mode=OneWay, StringFormat=0.#}" /><Run Text=" W" />
+                                                                    </TextBlock>
+                                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding UnitName}" FontSize="12" FontWeight="SemiBold"
+                                                                                   Foreground="{DynamicResource FlowTextPrimary}"
+                                                                                   VerticalAlignment="Center" Margin="0,0,12,0" />
+                                                                        <CheckBox Style="{StaticResource FlowToggleSwitch}"
+                                                                                  Content="Praca z AMS (podawanie)"
+                                                                                  IsChecked="{Binding IsFeedEnabled}"
+                                                                                  VerticalAlignment="Center" />
+                                                                    </StackPanel>
+                                                                </DockPanel>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource FlowDangerBg}"
+                                            BorderBrush="{DynamicResource FlowDangerBorder}" BorderThickness="1"
+                                            CornerRadius="6" Padding="10,6" Margin="0,0,0,10"
+                                            Visibility="{Binding CompatibilityWarningText, Converter={StaticResource BoolToVis}}">
+                                        <DockPanel>
+                                            <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Warning20"
+                                                           Foreground="{DynamicResource FlowDanger}" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding CompatibilityWarningText}"
+                                                       Foreground="{DynamicResource FlowDanger}"
+                                                       FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </Border>
+
+                                    <Expander IsExpanded="False"
+                                              Background="{DynamicResource FlowInputBg}"
+                                              BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                              BorderThickness="1"
+                                              Foreground="{DynamicResource FlowTextSecondary}">
+                                        <Expander.Header>
+                                            <TextBlock Text="Parametry techniczne maszyny" FontSize="12" FontWeight="Medium"
+                                                       Foreground="{DynamicResource FlowTextSecondary}" />
+                                        </Expander.Header>
+                                        <StackPanel Margin="10,6,10,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="10" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="10" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <DockPanel>
+                                                        <ui:Button DockPanel.Dock="Right"
+                                                                   Content="Auto"
+                                                                   FontSize="10" Padding="6,1" Margin="4,0,0,2"
+                                                                   Appearance="Secondary"
+                                                                   ToolTip="Przywróć automatyczne wyliczanie mocy z profilu drukarki"
+                                                                   Visibility="{Binding SelectedItem.IsPowerWattsManual, Converter={StaticResource BoolToVis}}"
+                                                                   Command="{Binding ResetPowerWattsToAutoCommand}" />
+                                                        <TextBlock Text="Średni pobór mocy" Style="{StaticResource FieldLabel}" />
+                                                    </DockPanel>
+                                                    <TextBox Style="{StaticResource FlowNumericInput}"
+                                                             controls:InputHelper.Unit="W"
+                                                             Text="{Binding SelectedItem.PrinterPowerWatts, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="Amortyzacja" Style="{StaticResource FieldLabel}" />
+                                                    <TextBox Style="{StaticResource FlowNumericInput}"
+                                                             controls:InputHelper.Unit="zł/h"
+                                                             Text="{Binding SelectedItem.PrinterAmortizationPerHour, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="4">
+                                                    <TextBlock Text="Serwis i części" Style="{StaticResource FieldLabel}" />
+                                                    <TextBox Style="{StaticResource FlowNumericInput}"
+                                                             controls:InputHelper.Unit="zł/h"
+                                                             Text="{Binding SelectedItem.PrinterMaintenancePerHour, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Border Background="{DynamicResource FlowCardSubtleBg}"
+                                                    BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                                    BorderThickness="1" CornerRadius="6"
+                                                    Padding="8,5" Margin="0,8,0,0">
+                                                <TextBlock Text="{Binding EffectivePrintPowerBreakdown}"
+                                                           FontFamily="Consolas" FontSize="11"
+                                                           Foreground="{DynamicResource FlowTextSecondary}"
+                                                           Typography.NumeralAlignment="Tabular" />
+                                            </Border>
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                            </Expander>
+
+                            <!-- SEKCJA 3: Filamenty (AMS) -->
+                            <Expander Style="{StaticResource FlowSectionExpander}" IsExpanded="True">
+                                <Expander.Header>
+                                    <Grid HorizontalAlignment="Stretch">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="16" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Style="{StaticResource StepBadgeBorder}">
+                                                <TextBlock Text="3" Style="{StaticResource StepBadgeText}" />
+                                            </Border>
+                                            <TextBlock Text="Filamenty (AMS / wielomateriałowe)" FontSize="13.5" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" />
+                                            <Border Background="{DynamicResource FlowDangerBg}"
+                                                    BorderBrush="{DynamicResource FlowDangerBorder}" BorderThickness="1"
+                                                    CornerRadius="4" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                    Visibility="{Binding IsFilamentMissing, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="Wymagane" FontSize="10.5" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource FlowDanger}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" FontSize="11.5" Typography.NumeralAlignment="Tabular"
+                                                   Foreground="{DynamicResource FlowTextMuted}"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Run Text="{Binding SelectedItemCalculation.TotalGrams, Mode=OneWay, StringFormat=0.#}" /><Run Text=" g  •  " />
+                                            <Run Text="{Binding SelectedItemCalculation.MaterialCost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                        </TextBlock>
+                                    </Grid>
+                                </Expander.Header>
+
+                                <StackPanel>
+                                    <ItemsControl ItemsSource="{Binding SelectedItem.FilamentUsages}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource SubtleCardBorder}" Padding="10,8" Margin="0,0,0,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="24" />
+                                                            <ColumnDefinition Width="2.2*" />
+                                                            <ColumnDefinition Width="10" />
+                                                            <ColumnDefinition Width="100" />
+                                                            <ColumnDefinition Width="10" />
+                                                            <ColumnDefinition Width="112" />
+                                                            <ColumnDefinition Width="36" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <Border Grid.Column="0" Width="16" Height="16" CornerRadius="4"
+                                                                Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
+                                                                BorderBrush="#52525B" BorderThickness="1" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+
+                                                        <StackPanel Grid.Column="1">
+                                                            <TextBlock Text="Filament" Style="{StaticResource FieldLabel}" />
+                                                            <ComboBox ItemsSource="{Binding DataContext.AvailableFilaments, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                      SelectedValuePath="Id"
+                                                                      SelectedValue="{Binding FilamentId, Mode=OneWay}"
+                                                                      DisplayMemberPath="DisplayName"
+                                                                      SelectionChanged="UsageFilament_SelectionChanged" />
+                                                        </StackPanel>
+
+                                                        <StackPanel Grid.Column="3">
+                                                            <TextBlock Text="Na 1 wydruk" Style="{StaticResource FieldLabel}" />
+                                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                                     controls:InputHelper.Unit="g"
+                                                                     Text="{Binding Grams, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                        </StackPanel>
+
+                                                        <StackPanel Grid.Column="5">
+                                                            <TextBlock Text="Cena" Style="{StaticResource FieldLabel}" />
+                                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                                     controls:InputHelper.Unit="zł/kg"
+                                                                     Text="{Binding PricePerKg, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                        </StackPanel>
+
+                                                        <ui:Button Grid.Column="6" Icon="{ui:SymbolIcon Delete20}"
+                                                                   Style="{StaticResource HoverDeleteIconButton}"
+                                                                   Width="36" Height="40"
+                                                                   VerticalAlignment="Bottom" Padding="0"
+                                                                   ToolTip="Usuń filament"
+                                                                   Command="{Binding DataContext.RemoveFilamentUsageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                   CommandParameter="{Binding}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <ui:Button Content="Dodaj filament (AMS)"
+                                               Icon="{ui:SymbolIcon Add20}"
+                                               Appearance="Secondary"
+                                               HorizontalAlignment="Left"
+                                               FontSize="12"
+                                               Command="{Binding AddFilamentUsageCommand}" />
+
+                                    <!-- Suszenie filamentu: AMS z funkcją suszenia oraz suszarka zewnętrzna -->
+                                    <Border Background="{DynamicResource FlowCardSubtleBg}"
+                                            BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                            CornerRadius="8" Padding="12,10" Margin="0,10,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Suszenie filamentu"
+                                                       FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource FlowTextPrimary}"
+                                                       Margin="0,0,0,6" />
+
+                                            <!-- Aktywne suszenie w podpiętych jednostkach AMS (widoczne gdy jednostka obsługuje suszenie) -->
+                                            <ItemsControl ItemsSource="{Binding SelectedItem.AmsUsages}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{DynamicResource FlowInputBg}"
+                                                                BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                                                BorderThickness="1" CornerRadius="6"
+                                                                Padding="10,8" Margin="0,0,0,8"
+                                                                Visibility="{Binding SupportsDrying, Converter={StaticResource BoolToVis}}">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="10" />
+                                                                    <ColumnDefinition Width="150" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <CheckBox Grid.Column="0"
+                                                                          Style="{StaticResource FlowToggleSwitch}"
+                                                                          IsChecked="{Binding IsDryingEnabled}"
+                                                                          FontWeight="Medium"
+                                                                          VerticalAlignment="Center">
+                                                                    <TextBlock>
+                                                                        <Run Text="Suszenie w " /><Run Text="{Binding UnitName, Mode=OneWay}" /><Run Text=" (" /><Run Text="{Binding DryingPowerWatts, Mode=OneWay, StringFormat=0.#}" /><Run Text=" W)" />
+                                                                    </TextBlock>
+                                                                </CheckBox>
+                                                                <StackPanel Grid.Column="2"
+                                                                            Visibility="{Binding IsDryingEnabled, Converter={StaticResource BoolToVis}}">
+                                                                    <TextBlock Text="Czas suszenia" Style="{StaticResource FieldLabel}" />
+                                                                    <TextBox Style="{StaticResource FlowNumericInput}"
+                                                                             controls:InputHelper.Unit="h"
+                                                                             Text="{Binding DryingHours, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                                        <ui:Button Content="= Czas druku" FontSize="10" Padding="5,2" Margin="0,0,4,0"
+                                                                                   Appearance="Secondary"
+                                                                                   Command="{Binding DataContext.SetAmsDryingHoursToPrintCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                                   CommandParameter="{Binding}" />
+                                                                        <ui:Button Content="4h" FontSize="10" Padding="5,2" Margin="0,0,4,0"
+                                                                                   Appearance="Secondary"
+                                                                                   Command="{Binding DataContext.SetAmsDryingHours4Command, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                                   CommandParameter="{Binding}" />
+                                                                        <ui:Button Content="8h" FontSize="10" Padding="5,2"
+                                                                                   Appearance="Secondary"
+                                                                                   Command="{Binding DataContext.SetAmsDryingHours8Command, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                                   CommandParameter="{Binding}" />
+                                                                    </StackPanel>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <!-- Suszenie w zewnętrznej suszarce -->
+                                            <Border Background="{DynamicResource FlowInputBg}"
+                                                    BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                                    BorderThickness="1" CornerRadius="6"
+                                                    Padding="10,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="12" />
+                                                        <ColumnDefinition Width="150" />
+                                                        <ColumnDefinition Width="10" />
+                                                        <ColumnDefinition Width="120" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox Grid.Column="0"
+                                                              Style="{StaticResource FlowToggleSwitch}"
+                                                              Content="Suszenie w zewnętrznej suszarce"
+                                                              IsChecked="{Binding SelectedItem.UseExternalDrying}"
+                                                              VerticalAlignment="Center"
+                                                              FontWeight="Medium" />
+                                            <StackPanel Grid.Column="2"
+                                                        Visibility="{Binding SelectedItem.UseExternalDrying, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="Czas suszenia" Style="{StaticResource FieldLabel}" />
+                                                <TextBox Style="{StaticResource FlowNumericInput}"
+                                                         controls:InputHelper.Unit="h"
+                                                         Text="{Binding SelectedItem.DryingHours, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                    <ui:Button Content="= Czas druku" FontSize="10" Padding="5,2" Margin="0,0,4,0"
+                                                               Appearance="Secondary"
+                                                               Command="{Binding SetExternalDryingHoursCommand}"
+                                                               CommandParameter="print" />
+                                                    <ui:Button Content="4h" FontSize="10" Padding="5,2" Margin="0,0,4,0"
+                                                               Appearance="Secondary"
+                                                               Command="{Binding SetExternalDryingHoursCommand}"
+                                                               CommandParameter="4" />
+                                                    <ui:Button Content="8h" FontSize="10" Padding="5,2"
+                                                               Appearance="Secondary"
+                                                               Command="{Binding SetExternalDryingHoursCommand}"
+                                                               CommandParameter="8" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4"
+                                                        Visibility="{Binding SelectedItem.UseExternalDrying, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="Moc suszarki" Style="{StaticResource FieldLabel}" />
+                                                <TextBox Style="{StaticResource FlowNumericInput}"
+                                                         controls:InputHelper.Unit="W"
+                                                         Text="{Binding SelectedItem.DryingPowerWatts, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Expander>
+
+                            <!-- SEKCJA 4: Post-processing i koszty dodatkowe -->
+                            <Expander Style="{StaticResource FlowSectionExpander}" IsExpanded="True">
+                                <Expander.Header>
+                                    <Grid HorizontalAlignment="Stretch">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="16" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <DockPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <Border DockPanel.Dock="Left" Style="{StaticResource StepBadgeBorder}">
+                                                <TextBlock Text="4" Style="{StaticResource StepBadgeText}" />
+                                            </Border>
+                                            <TextBlock Text="Post-processing i koszty dodatkowe" FontSize="13.5" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <TextBlock Grid.Column="2" FontSize="11.5" Typography.NumeralAlignment="Tabular"
+                                                   Foreground="{DynamicResource FlowTextMuted}"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Run Text="Praca: " /><Run Text="{Binding SelectedItemCalculation.LaborCost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                        </TextBlock>
+                                    </Grid>
+                                </Expander.Header>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="1.4*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Przygotowanie" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="min"
+                                                 Text="{Binding SelectedItem.PrepMinutes, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Obróbka / szt." Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="min"
+                                                 Text="{Binding SelectedItem.PostProcessMinutesPerPiece, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Dodatki / szt." Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="zł"
+                                                 Text="{Binding SelectedItem.ExtraCostPerPiece, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Text="Opis dodatków" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowInput}"
+                                                 controls:InputHelper.Placeholder="Dodatki"
+                                                 Text="{Binding SelectedItem.ExtraCostDescription, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Expander>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Sticky footer pojedynczej pozycji -->
+                <Border Grid.Row="1"
+                        Style="{StaticResource CardBorder}"
+                        Padding="14,10"
+                        Margin="0,8,0,0"
+                        Visibility="{Binding SelectedItemCalculation, Converter={StaticResource BoolToVis}}">
+                    <DockPanel DataContext="{Binding SelectedItemCalculation}">
+                        <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                   FontSize="12.5" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center">
+                            <Run Text="Cena/szt.: " Foreground="{DynamicResource FlowTextMuted}" />
+                            <Run Text="{Binding UnitPriceNet, Mode=OneWay, Converter={StaticResource Money}}"
+                                 FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource FlowTextPrimary}" />
+                        </TextBlock>
+                        <TextBlock FontSize="13" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center">
+                            <Run Text="Koszt pozycji: " Foreground="{DynamicResource FlowTextSecondary}" />
+                            <Run Text="{Binding TotalCost, Mode=OneWay, Converter={StaticResource Money}}" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource FlowTextPrimary}" />
+                            <Run Text="   |   " Foreground="{DynamicResource FlowTextMuted}" />
+                            <Run Text="Cena netto: " Foreground="{DynamicResource FlowTextSecondary}" />
+                            <Run Text="{Binding NetTotal, Mode=OneWay, Converter={StaticResource Money}}" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource FlowTextPrimary}" />
+                            <Run Text="   |   " Foreground="{DynamicResource FlowTextMuted}" />
+                            <Run Text="Zysk: " Foreground="{DynamicResource FlowTextSecondary}" />
+                            <Run Text="{Binding Profit, Mode=OneWay, Converter={StaticResource Money}}" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource FlowPositive}" />
+                        </TextBlock>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- ==================== 4. PRAWA KOLUMNA: KPI + ZWIJANE KOSZTY/UWAGI/PARAMETRY ==================== -->
+            <Grid Grid.Column="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Górna karta KPI -->
+                <Border Grid.Row="0"
+                        Background="{DynamicResource FlowKpiBg}"
+                        BorderBrush="{DynamicResource FlowKpiBorder}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="16,14"
+                        Margin="0,0,0,10">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="DO ZAPŁATY BRUTTO" FontSize="11" FontWeight="Bold"
+                                       Foreground="{DynamicResource FlowTextSecondary}" VerticalAlignment="Center" />
+                            <Border Grid.Column="2" Background="{DynamicResource FlowBadgeBg}" CornerRadius="4" Padding="8,2"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FlowBadgeText}"
+                                           Typography.NumeralAlignment="Tabular">
+                                    <Run Text="VAT " /><Run Text="{Binding Calculation.VatRate, Mode=OneWay, StringFormat=0}" /><Run Text="%" />
+                                </TextBlock>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="{Binding Calculation.TotalGross, Mode=OneWay, Converter={StaticResource Money}}"
+                                   FontFamily="Consolas" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource FlowTextPrimary}"
+                                   Typography.NumeralAlignment="Tabular" Margin="0,2,0,10" />
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="Razem netto" Foreground="{DynamicResource FlowTextSecondary}" FontSize="12.5" />
+                            <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                       Text="{Binding Calculation.TotalNet, Mode=OneWay, Converter={StaticResource Money}}"
+                                       FontFamily="Consolas" Foreground="{DynamicResource FlowTextPrimary}"
+                                       FontSize="13.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="Podatek VAT" Foreground="{DynamicResource FlowTextMuted}" FontSize="12" />
+                            <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                       Text="{Binding Calculation.VatAmount, Mode=OneWay, Converter={StaticResource Money}}"
+                                       FontFamily="Consolas" Foreground="{DynamicResource FlowTextSecondary}"
+                                       FontSize="12.5" Typography.NumeralAlignment="Tabular" />
+                        </DockPanel>
+
+                        <Border Height="1" Background="{DynamicResource FlowBorderSubtle}" Margin="0,0,0,10" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{DynamicResource FlowCardSubtleBg}"
+                                    BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                    CornerRadius="6" Padding="10,7">
+                                <StackPanel>
+                                    <TextBlock Text="KOSZT CAŁK." FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource FlowTextMuted}" />
+                                    <TextBlock Text="{Binding Calculation.TotalCost, Mode=OneWay, Converter={StaticResource Money}}"
+                                               FontFamily="Consolas" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource FlowTextPrimary}"
+                                               Typography.NumeralAlignment="Tabular" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Background="{DynamicResource FlowPositiveBg}"
+                                    BorderBrush="{DynamicResource FlowPositiveBorder}" BorderThickness="1"
+                                    CornerRadius="6" Padding="10,7">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock Text="ZYSK NETTO" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource FlowPositive}" />
+                                        <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="10" FontWeight="Bold"
+                                                   Foreground="{DynamicResource FlowPositive}" Typography.NumeralAlignment="Tabular">
+                                            <Run Text="{Binding Calculation.ProfitPercentOfNet, Mode=OneWay, StringFormat=0.0}" /><Run Text="%" />
+                                        </TextBlock>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Calculation.Profit, Mode=OneWay, Converter={StaticResource Money}}"
+                                               FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource FlowPositive}"
+                                               Typography.NumeralAlignment="Tabular" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <UniformGrid Columns="3" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Czas druku" FontSize="10.5" Foreground="{DynamicResource FlowTextMuted}" />
+                                <TextBlock Text="{Binding Calculation.TotalPrintHours, Mode=OneWay, Converter={StaticResource HoursFmt}}"
+                                           FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FlowTextSecondary}"
+                                           Typography.NumeralAlignment="Tabular" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Filament" FontSize="10.5" Foreground="{DynamicResource FlowTextMuted}" />
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FlowTextSecondary}"
+                                           Typography.NumeralAlignment="Tabular">
+                                    <Run Text="{Binding Calculation.TotalGrams, Mode=OneWay, StringFormat=0.#}" /><Run Text=" g" />
+                                </TextBlock>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Energia" FontSize="10.5" Foreground="{DynamicResource FlowTextMuted}" />
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FlowTextSecondary}"
+                                           Typography.NumeralAlignment="Tabular">
+                                    <Run Text="{Binding Calculation.TotalEnergyKwh, Mode=OneWay, StringFormat=0.00}" /><Run Text=" kWh" />
+                                </TextBlock>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Zwijany panel (dropdown): Koszty / Uwagi / Parametry -->
+                <Expander Grid.Row="1"
+                          Style="{StaticResource FlowPanelExpander}"
+                          IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock Text="Koszty / Uwagi / Parametry" FontSize="13.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                    </Expander.Header>
+
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top"
+                                Background="{DynamicResource FlowTabTrackBg}"
+                                BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="3"
+                                Margin="0,0,0,12">
+                            <UniformGrid Columns="3">
+                                <RadioButton Style="{StaticResource SegmentedTabRadio}"
+                                             GroupName="RightPanelTabs"
+                                             Content="Koszty"
+                                             IsChecked="{Binding IsCostsTabActive, Mode=TwoWay}" />
+                                <RadioButton Style="{StaticResource SegmentedTabRadio}"
+                                             GroupName="RightPanelTabs"
+                                             Content="Uwagi"
+                                             IsChecked="{Binding IsNotesTabActive, Mode=TwoWay}" />
+                                <RadioButton Style="{StaticResource SegmentedTabRadio}"
+                                             GroupName="RightPanelTabs"
+                                             Content="Parametry"
+                                             IsChecked="{Binding IsParamsTabActive, Mode=TwoWay}" />
+                            </UniformGrid>
+                        </Border>
+
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <Grid>
+                                <!-- ZAKŁADKA 1: Koszty (ukrywa pozycje 0 zł) -->
+                                <StackPanel Visibility="{Binding IsCostsTabActive, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Składniki kosztu zlecenia" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+
+                                    <DockPanel Margin="0,4" Visibility="{Binding Calculation.TotalMaterialCost, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="Materiały" Foreground="{DynamicResource FlowTextSecondary}" FontSize="12.5" />
+                                        <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12.5" FontWeight="Medium"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   Text="{Binding Calculation.TotalMaterialCost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                    </DockPanel>
+                                    <DockPanel Margin="0,4" Visibility="{Binding Calculation.TotalMachineCost, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="Maszyna (prąd, amort., serwis)" Foreground="{DynamicResource FlowTextSecondary}" FontSize="12.5" />
+                                        <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12.5" FontWeight="Medium"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   Text="{Binding Calculation.TotalMachineCost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                    </DockPanel>
+                                    <DockPanel Margin="0,4" Visibility="{Binding Calculation.TotalFailureCost, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="Ryzyko nieudanych wydruków" Foreground="{DynamicResource FlowTextSecondary}" FontSize="12.5" />
+                                        <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12.5" FontWeight="Medium"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   Text="{Binding Calculation.TotalFailureCost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                    </DockPanel>
+                                    <DockPanel Margin="0,4" Visibility="{Binding Calculation.TotalLaborCost, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="Robocizna" Foreground="{DynamicResource FlowTextSecondary}" FontSize="12.5" />
+                                        <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12.5" FontWeight="Medium"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   Text="{Binding Calculation.TotalLaborCost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                    </DockPanel>
+                                <DockPanel Margin="0,4" Visibility="{Binding Calculation.TotalExtraCost, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Koszty dodatkowe" Foreground="{DynamicResource FlowTextSecondary}" FontSize="12.5" />
+                                    <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12.5" FontWeight="Medium"
+                                               Typography.NumeralAlignment="Tabular"
+                                               Text="{Binding Calculation.TotalExtraCost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                </DockPanel>
+                                <DockPanel Margin="0,4" Visibility="{Binding Calculation.PackagingCost, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Pakowanie" Foreground="{DynamicResource FlowTextSecondary}" FontSize="12.5" />
+                                    <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12.5" FontWeight="Medium"
+                                               Typography.NumeralAlignment="Tabular"
+                                               Text="{Binding Calculation.PackagingCost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                </DockPanel>
+                                <DockPanel Margin="0,4" Visibility="{Binding Calculation.ShippingCost, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Wysyłka" Foreground="{DynamicResource FlowTextSecondary}" FontSize="12.5" />
+                                    <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12.5" FontWeight="Medium"
+                                               Typography.NumeralAlignment="Tabular"
+                                               Text="{Binding Calculation.ShippingCost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                </DockPanel>
+                                <DockPanel Margin="0,4" Visibility="{Binding Calculation.MinimumOrderSurcharge, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Dopłata do min. zamówienia" Foreground="{DynamicResource FlowTextSecondary}" FontSize="12.5" />
+                                    <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12.5" FontWeight="Medium"
+                                               Typography.NumeralAlignment="Tabular"
+                                               Text="{Binding Calculation.MinimumOrderSurcharge, Mode=OneWay, Converter={StaticResource Money}}" />
+                                </DockPanel>
+                                <DockPanel Margin="0,4" Visibility="{Binding Calculation.DiscountAmount, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Rabat zlecenia" Foreground="{DynamicResource FlowTextSecondary}" FontSize="12.5" />
+                                    <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="12.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource FlowTextPrimary}" Typography.NumeralAlignment="Tabular">
+                                        <Run Text="-" /><Run Text="{Binding Calculation.DiscountAmount, Mode=OneWay, Converter={StaticResource Money}}" />
+                                    </TextBlock>
+                                </DockPanel>
+
+                                <Border Height="1" Background="{DynamicResource FlowBorderSubtle}" Margin="0,10" />
+
+                                <DockPanel Margin="0,2">
+                                    <TextBlock Text="Suma kosztów zlecenia" FontWeight="SemiBold" FontSize="13" />
+                                    <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontFamily="Consolas" FontWeight="Bold" FontSize="13"
+                                               Typography.NumeralAlignment="Tabular"
+                                               Text="{Binding Calculation.TotalCost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                </DockPanel>
+
+                                <StackPanel Margin="0,14,0,0" Visibility="{Binding Calculation.MaterialSummary.Count, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Zużycie materiałów łącznie" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding Calculation.MaterialSummary}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,2.5">
+                                                    <Border DockPanel.Dock="Left" Width="10" Height="10" CornerRadius="3"
+                                                            Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
+                                                            BorderBrush="#52525B" BorderThickness="1" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                    <TextBlock DockPanel.Dock="Right" FontFamily="Consolas" FontSize="11.5" Typography.NumeralAlignment="Tabular"
+                                                               Foreground="{DynamicResource FlowTextSecondary}" Margin="8,0,0,0">
+                                                        <Run Text="{Binding Grams, Mode=OneWay, StringFormat=0.#}" /><Run Text=" g  •  " />
+                                                        <Run Text="{Binding Cost, Mode=OneWay, Converter={StaticResource Money}}" />
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding Name}" FontSize="11.5"
+                                                               Foreground="{DynamicResource FlowTextPrimary}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- ZAKŁADKA 2: Uwagi -->
+                            <StackPanel Visibility="{Binding IsNotesTabActive, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Uwagi dla klienta (widoczne na PDF klienta)" Style="{StaticResource FieldLabel}" />
+                                <TextBox Style="{StaticResource FlowMultilineInput}"
+                                         controls:InputHelper.Placeholder="Uwagi dla klienta"
+                                         Text="{Binding Quote.Notes, UpdateSourceTrigger=PropertyChanged}"
+                                         MinHeight="118" Margin="0,0,0,14" />
+
+                                <TextBlock Text="Notatki wewnętrzne (tylko na PDF wewnętrznym)" Style="{StaticResource FieldLabel}" />
+                                <TextBox Style="{StaticResource FlowMultilineInput}"
+                                         controls:InputHelper.Placeholder="Notatki wewnętrzne"
+                                         Text="{Binding Quote.InternalNotes, UpdateSourceTrigger=PropertyChanged}"
+                                         MinHeight="118" />
+                            </StackPanel>
+
+                            <!-- ZAKŁADKA 3: Parametry -->
+                            <StackPanel Visibility="{Binding IsParamsTabActive, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Daty i podatek" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="82" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Data wystawienia" Style="{StaticResource FieldLabel}" />
+                                        <DatePicker SelectedDate="{Binding Quote.CreatedAt}" SelectedDateFormat="Short" MinHeight="34" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Ważna do" Style="{StaticResource FieldLabel}" />
+                                        <DatePicker SelectedDate="{Binding Quote.ValidUntil}" SelectedDateFormat="Short" MinHeight="34" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="VAT" Style="{StaticResource FieldLabel}" />
+                                        <ComboBox ItemsSource="{Binding VatOptions}" SelectedItem="{Binding Quote.VatRate}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding StringFormat={}{0:0}%}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border Height="1" Background="{DynamicResource FlowBorderSubtle}" Margin="0,0,0,10" />
+                                <TextBlock Text="Stawki i narzuty zlecenia" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Marża" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="%"
+                                                 Text="{Binding Quote.MarginPercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Rabat na zlecenie" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="%"
+                                                 Text="{Binding Quote.DiscountPercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Nieudane wydruki" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="%"
+                                                 Text="{Binding Quote.FailureRatePercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Stawka robocizny" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="zł/h"
+                                                 Text="{Binding Quote.LaborRatePerHour, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Cena prądu" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="zł/kWh"
+                                                 Text="{Binding Quote.ElectricityPricePerKwh, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Min. zamówienie" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="zł"
+                                                 Text="{Binding Quote.MinimumOrderValue, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Pakowanie" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="zł"
+                                                 Text="{Binding Quote.PackagingCost, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Wysyłka" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="zł"
+                                                 Text="{Binding Quote.ShippingCost, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                    </DockPanel>
+                </Expander>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

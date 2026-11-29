@@ -1,0 +1,364 @@
+<UserControl x:Class="Flow.App.Views.FilamentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:Flow.App.Controls">
+    <Grid Margin="20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <ui:Button DockPanel.Dock="Right"
+                       Content="Dodaj filament"
+                       Icon="{ui:SymbolIcon Add24}"
+                       Appearance="Primary"
+                       Command="{Binding AddNewCommand}" />
+            <StackPanel>
+                <TextBlock Text="Filamenty" Style="{StaticResource PageHeader}" />
+                <TextBlock Text="Baza materiałów: producent, typ, kolor i cena za szpulę" Style="{StaticResource MutedCaption}" />
+            </StackPanel>
+        </DockPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.1*" MinWidth="400" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="1.3*" MinWidth="440" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Lewa: wyszukiwanie i tabela -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="170" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Style="{StaticResource FlowInput}"
+                                 controls:InputHelper.Placeholder="Szukaj..."
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Grid.Column="2"
+                                  ItemsSource="{Binding FilterTypeOptions}"
+                                  SelectedItem="{Binding SelectedTypeFilter}" />
+                    </Grid>
+
+                    <Grid>
+                        <DataGrid Style="{StaticResource FlowDataGrid}"
+                                  ItemsSource="{Binding Filaments}"
+                                  SelectedItem="{Binding SelectedFilament}"
+                                  IsReadOnly="True"
+                                  RowHeight="48"
+                                  HorizontalScrollBarVisibility="Disabled">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Filament i kolor" Width="2.4*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <DockPanel VerticalAlignment="Center">
+                                                <Border DockPanel.Dock="Left" Width="20" Height="20" CornerRadius="10"
+                                                        Margin="0,0,10,0"
+                                                        Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
+                                                        BorderBrush="#52525B" BorderThickness="1"
+                                                        VerticalAlignment="Center" />
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource FlowTextPrimary}"
+                                                               TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding Manufacturer, Mode=OneWay}" />
+                                                        <Run Text="  " />
+                                                        <Run Text="{Binding Series, Mode=OneWay}" Foreground="{DynamicResource FlowTextSecondary}" FontWeight="Normal" />
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding ColorName}"
+                                                               FontSize="11.5"
+                                                               Foreground="{DynamicResource FlowTextSecondary}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTemplateColumn Header="Typ" Width="76">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource FlowCardSubtleBg}"
+                                                    BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="4" Padding="6,2" HorizontalAlignment="Left">
+                                                <TextBlock Text="{Binding MaterialType}" FontSize="11.5" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource FlowTextSecondary}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTextColumn Header="Cena szpuli" Width="110"
+                                                    Binding="{Binding SpoolPrice, Converter={StaticResource Money}}"
+                                                    HeaderStyle="{StaticResource RightAlignedHeader}">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource RightAlignedNumericCell}">
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                            <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- Stan pusty bez zduplikowanego przycisku -->
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20"
+                                    Visibility="{Binding Filaments.Count, Converter={StaticResource InvBoolToVis}}">
+                            <Border Width="56" Height="56" CornerRadius="10"
+                                    Background="{DynamicResource FlowCardSubtleBg}"
+                                    BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                    HorizontalAlignment="Center">
+                                <ui:SymbolIcon Symbol="Color24" FontSize="26" Foreground="{DynamicResource FlowTextMuted}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="Brak filamentów w bazie" FontSize="15" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource FlowTextPrimary}" HorizontalAlignment="Center" Margin="0,10,0,4" />
+                            <TextBlock Text="Kliknij „Dodaj filament” w prawym górnym rogu, aby dodać pierwszy materiał."
+                                       Style="{StaticResource MutedCaption}" TextWrapping="Wrap" MaxWidth="290"
+                                       TextAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- Prawa: formularz w 4 logicznych sekcjach -->
+            <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="14">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                    <Grid Margin="0,0,0,28">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,56"
+                                    Visibility="{Binding EditingFilament, Converter={StaticResource InvBoolToVis}}">
+                            <ui:SymbolIcon Symbol="Color24" FontSize="34" Foreground="{DynamicResource FlowTextMuted}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Wybierz filament z listy lub dodaj nowy"
+                                       Style="{StaticResource MutedCaption}" Margin="0,10,0,0" />
+                        </StackPanel>
+
+                        <StackPanel DataContext="{Binding EditingFilament}"
+                                    Visibility="{Binding ., Converter={StaticResource BoolToVis}}">
+
+                            <!-- SEKCJA 1: Identyfikacja filamentu -->
+                            <Border Style="{StaticResource SubtleCardBorder}" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource StepBadgeBorder}">
+                                            <TextBlock Text="1" Style="{StaticResource StepBadgeText}" />
+                                        </Border>
+                                        <TextBlock Text="Identyfikacja filamentu" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="10" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <StackPanel Grid.Row="0" Grid.Column="0">
+                                            <TextBlock Text="Producent" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowInput}"
+                                                     controls:InputHelper.Placeholder="Producent"
+                                                     Text="{Binding Manufacturer, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="0" Grid.Column="2">
+                                            <TextBlock Text="Typ materiału" Style="{StaticResource FieldLabel}" />
+                                            <ComboBox ItemsSource="{Binding DataContext.MaterialTypeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      SelectedItem="{Binding MaterialType}"
+                                                      IsEditable="True"
+                                                      SelectionChanged="MaterialType_SelectionChanged" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="2" Grid.Column="0">
+                                            <TextBlock Text="Seria / linia produktu" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowInput}"
+                                                     controls:InputHelper.Placeholder="Seria"
+                                                     Text="{Binding Series, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="2" Grid.Column="2">
+                                            <TextBlock Text="Nazwa koloru" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowInput}"
+                                                     controls:InputHelper.Placeholder="Kolor"
+                                                     Text="{Binding ColorName, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- SEKCJA 2: Kolor podglądu (powiększony kwadrat + podgląd chipa jak na liście) -->
+                            <Border Style="{StaticResource SubtleCardBorder}" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource StepBadgeBorder}">
+                                            <TextBlock Text="2" Style="{StaticResource StepBadgeText}" />
+                                        </Border>
+                                        <TextBlock Text="Kolor podglądu" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="1.2*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Powiększony kwadrat podglądu -->
+                                        <Border Grid.Column="0" Width="40" Height="40" CornerRadius="6"
+                                                Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
+                                                BorderBrush="#52525B" BorderThickness="1" VerticalAlignment="Bottom" />
+
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                                            <TextBlock Text="Kod koloru (HEX)" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowInput}"
+                                                     controls:InputHelper.Placeholder="#RRGGBB"
+                                                     Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+
+                                        <!-- Podgląd chipa z listy filamentów (wysokość 40px dopasowana do rzędu) -->
+                                        <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
+                                            <TextBlock Text="Podgląd na liście" Style="{StaticResource FieldLabel}" />
+                                            <Border Background="{DynamicResource FlowCardBg}"
+                                                    BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                                    BorderThickness="1" CornerRadius="6" Padding="10,0" Height="40">
+                                                <DockPanel VerticalAlignment="Center">
+                                                    <Border DockPanel.Dock="Left" Width="14" Height="14" CornerRadius="7"
+                                                            Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
+                                                            BorderBrush="#52525B" BorderThickness="1" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                    <Border DockPanel.Dock="Right" Background="{DynamicResource FlowBadgeBg}"
+                                                            CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding MaterialType}" FontSize="10.5" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource FlowTextSecondary}" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource FlowTextPrimary}"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="Szybki wybór koloru" Style="{StaticResource FieldLabel}" />
+                                    <ItemsControl ItemsSource="{Binding DataContext.ColorPresets, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Width="28" Height="28" Margin="0,0,6,4" Padding="0"
+                                                        Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                                        ToolTip="{Binding Name}"
+                                                        Command="{Binding DataContext.ApplyColorPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}">
+                                                    <Border Width="22" Height="22" CornerRadius="11"
+                                                            Background="{Binding Hex, Converter={StaticResource HexToBrush}}"
+                                                            BorderBrush="#52525B" BorderThickness="1" />
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- SEKCJA 3: Cena i parametry techniczne -->
+                            <Border Style="{StaticResource SubtleCardBorder}" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource StepBadgeBorder}">
+                                            <TextBlock Text="3" Style="{StaticResource StepBadgeText}" />
+                                        </Border>
+                                        <TextBlock Text="Cena i parametry techniczne" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Cena za szpulę" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                     controls:InputHelper.Unit="zł"
+                                                     Text="{Binding SpoolPrice, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Waga szpuli" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                     controls:InputHelper.Unit="g"
+                                                     Text="{Binding SpoolWeightGrams, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Gęstość materiału" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                     controls:InputHelper.Unit="g/cm³"
+                                                     Text="{Binding Density, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Średnica drutu" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}"
+                                                     controls:InputHelper.Unit="mm"
+                                                     Text="{Binding Diameter, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- SEKCJA 4: Notatki -->
+                            <Border Style="{StaticResource SubtleCardBorder}" Padding="16" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <Border Style="{StaticResource StepBadgeBorder}">
+                                            <TextBlock Text="4" Style="{StaticResource StepBadgeText}" />
+                                        </Border>
+                                        <TextBlock Text="Notatki" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <TextBox Style="{StaticResource FlowMultilineInput}"
+                                             controls:InputHelper.Placeholder="Notatki"
+                                             Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
+                                             MinHeight="64" />
+                                </StackPanel>
+                            </Border>
+
+                            <DockPanel>
+                                <ui:Button DockPanel.Dock="Right" Content="Usuń" Icon="{ui:SymbolIcon Delete20}"
+                                           Style="{StaticResource DestructiveButton}"
+                                           Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button Content="Zapisz" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Margin="0,0,8,0"
+                                               Command="{Binding DataContext.SaveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                    <ui:Button Content="Duplikuj" Icon="{ui:SymbolIcon Copy20}" Appearance="Secondary"
+                                               Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

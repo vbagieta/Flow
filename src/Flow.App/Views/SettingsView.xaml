@@ -1,0 +1,502 @@
+<UserControl x:Class="Flow.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:Flow.App.Controls">
+    <Grid Margin="20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Nagłówek -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <ui:Button DockPanel.Dock="Right"
+                       Content="Zapisz ustawienia"
+                       Icon="{ui:SymbolIcon Save24}"
+                       Appearance="Primary"
+                       Command="{Binding SaveCommand}" />
+            <StackPanel>
+                <TextBlock Text="Ustawienia i kopie zapasowe" Style="{StaticResource PageHeader}" />
+                <TextBlock Text="Dane firmy na PDF, domyślne parametry wycen oraz zarządzanie lokalną kopią bazy danych" Style="{StaticResource MutedCaption}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 3 czytelne zakładki pod nagłówkiem -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource FlowTabTrackBg}"
+                BorderBrush="{DynamicResource FlowBorderSubtle}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="4"
+                Margin="0,0,0,14"
+                HorizontalAlignment="Left"
+                MinWidth="680">
+            <UniformGrid Columns="3">
+                <RadioButton Style="{StaticResource SegmentedTabRadio}"
+                             GroupName="SettingsTabs"
+                             Content="Dane firmy i PDF"
+                             IsChecked="{Binding IsCompanyTabActive, Mode=TwoWay}" />
+                <RadioButton Style="{StaticResource SegmentedTabRadio}"
+                             GroupName="SettingsTabs"
+                             Content="Domyślne parametry wycen"
+                             IsChecked="{Binding IsPricingTabActive, Mode=TwoWay}" />
+                <RadioButton Style="{StaticResource SegmentedTabRadio}"
+                             GroupName="SettingsTabs"
+                             Content="Kopie zapasowe i baza"
+                             IsChecked="{Binding IsBackupTabActive, Mode=TwoWay}" />
+            </UniformGrid>
+        </Border>
+
+        <!-- Zawartość aktywnej zakładki -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+            <Grid Margin="0,0,0,24">
+
+                <!-- ==================== ZAKŁADKA 1: DANE FIRMY I PDF ==================== -->
+                <Grid Visibility="{Binding IsCompanyTabActive, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.25*" MinWidth="440" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1*" MinWidth="360" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Karta 1: Logo i dane firmy -->
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Border Style="{StaticResource StepBadgeBorder}">
+                                    <TextBlock Text="1" Style="{StaticResource StepBadgeText}" />
+                                </Border>
+                                <TextBlock Text="Dane firmy, logo i konto bankowe" FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <DockPanel Margin="0,0,0,14">
+                                <Border DockPanel.Dock="Left" Width="116" Height="74" CornerRadius="8" Margin="0,0,14,0"
+                                        BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                        Background="{DynamicResource FlowInputBg}">
+                                    <Grid>
+                                        <Image Source="{Binding LogoPreview}" Stretch="Uniform" Margin="6" />
+                                        <TextBlock Text="Brak logo" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                   Foreground="{DynamicResource FlowTextMuted}" FontSize="11.5"
+                                                   Visibility="{Binding LogoPreview, Converter={StaticResource InvBoolToVis}}" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <WrapPanel>
+                                        <ui:Button Content="Wybierz logo..." Icon="{ui:SymbolIcon Image24}" Appearance="Secondary" Margin="0,0,8,0"
+                                                   Command="{Binding ChooseLogoCommand}" />
+                                        <ui:Button Content="Usuń" Icon="{ui:SymbolIcon Delete20}" Style="{StaticResource DestructiveButton}"
+                                                   Command="{Binding RemoveLogoCommand}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="PNG lub JPG (najlepiej z przezroczystym tłem)" Style="{StaticResource MutedCaption}" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <TextBlock Text="Nazwa firmy" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource FlowInput}"
+                                     controls:InputHelper.Placeholder="Nazwa firmy"
+                                     Text="{Binding Settings.CompanyName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="NIP" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowInput}" Text="{Binding Settings.Nip, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Telefon" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowInput}" Text="{Binding Settings.Phone, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Ulica i numer" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource FlowInput}" Text="{Binding Settings.Street, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Kod pocztowy" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowInput}" controls:InputHelper.Placeholder="Kod pocztowy"
+                                             Text="{Binding Settings.PostalCode, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Miasto" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowInput}" Text="{Binding Settings.City, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Adres e-mail" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowInput}" Text="{Binding Settings.Email, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Strona WWW" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowInput}" Text="{Binding Settings.Website, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="1.5*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Nazwa banku" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowInput}" Text="{Binding Settings.BankName, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Numer konta" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowInput}" Text="{Binding Settings.BankAccount, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Karta 2: Treści na PDF -->
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Border Style="{StaticResource StepBadgeBorder}">
+                                    <TextBlock Text="2" Style="{StaticResource StepBadgeText}" />
+                                </Border>
+                                <TextBlock Text="Treści na dokumentach PDF" FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <TextBlock Text="Warunki realizacji na PDF klienta" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource FlowMultilineInput}"
+                                     Text="{Binding Settings.ClientPdfTerms, UpdateSourceTrigger=PropertyChanged}"
+                                     MinHeight="110" Margin="0,0,0,14" />
+
+                            <TextBlock Text="Stopka na PDF klienta" Style="{StaticResource FieldLabel}" />
+                            <TextBox Style="{StaticResource FlowInput}"
+                                     Text="{Binding Settings.ClientPdfFooter, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ==================== ZAKŁADKA 2: DOMYŚLNE PARAMETRY WYCEN ==================== -->
+                <Grid Visibility="{Binding IsPricingTabActive, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.15*" MinWidth="440" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1*" MinWidth="380" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Karta 1: Stawki, narzuty i czasy -->
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Border Style="{StaticResource StepBadgeBorder}">
+                                    <TextBlock Text="1" Style="{StaticResource StepBadgeText}" />
+                                </Border>
+                                <TextBlock Text="Stawki domyślne i narzuty" FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="12" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="12" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0">
+                                    <TextBlock Text="Cena prądu" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="zł/kWh"
+                                             Text="{Binding Settings.ElectricityPricePerKwh, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="2">
+                                    <TextBlock Text="Stawka robocizny" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="zł/h"
+                                             Text="{Binding Settings.LaborRatePerHour, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="4">
+                                    <TextBlock Text="Domyślna marża" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="%"
+                                             Text="{Binding Settings.DefaultMarginPercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Grid.Column="0">
+                                    <TextBlock Text="Nieudane wydruki" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="%"
+                                             Text="{Binding Settings.FailureRatePercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="2">
+                                    <TextBlock Text="Domyślny VAT" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox ItemsSource="{Binding VatOptions}" SelectedItem="{Binding Settings.DefaultVatRate}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding StringFormat={}{0:0}%}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="4">
+                                    <TextBlock Text="Ważność oferty" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="dni"
+                                             Text="{Binding Settings.QuoteValidityDays, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="4" Grid.Column="0">
+                                    <TextBlock Text="Pakowanie" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="zł"
+                                             Text="{Binding Settings.DefaultPackagingCost, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="4" Grid.Column="2">
+                                    <TextBlock Text="Wysyłka" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="zł"
+                                             Text="{Binding Settings.DefaultShippingCost, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="4" Grid.Column="4">
+                                    <TextBlock Text="Min. zamówienie" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="zł"
+                                             Text="{Binding Settings.MinimumOrderValue, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Domyślne przygotowanie" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="min"
+                                             Text="{Binding Settings.DefaultPrepMinutes, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Domyślna obróbka / szt." Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="min"
+                                             Text="{Binding Settings.DefaultPostProcessMinutesPerPiece, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Karta 2: Progi rabatów ilościowych -->
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Border Style="{StaticResource StepBadgeBorder}">
+                                    <TextBlock Text="2" Style="{StaticResource StepBadgeText}" />
+                                </Border>
+                                <TextBlock Text="Progi rabatów ilościowych" FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <Border Background="{DynamicResource FlowInputBg}"
+                                    BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                    CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                                <CheckBox Style="{StaticResource FlowToggleSwitch}"
+                                          Content="Automatycznie stosuj progi rabatów przy zmianie liczby sztuk"
+                                          IsChecked="{Binding Settings.ApplyQuantityDiscountsByDefault}"
+                                          FontWeight="Medium" />
+                            </Border>
+
+                            <Border Background="{DynamicResource FlowCardSubtleBg}"
+                                    BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                    CornerRadius="8">
+                                <StackPanel>
+                                    <Border Background="{DynamicResource FlowCardBg}"
+                                            BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="0,0,0,1"
+                                            CornerRadius="8,8,0,0" Padding="12,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="Minimalna ilość" Style="{StaticResource FieldLabel}" />
+                                                <TextBox Style="{StaticResource FlowNumericInput}"
+                                                         controls:InputHelper.Unit="szt."
+                                                         controls:InputHelper.Placeholder="Ilość"
+                                                         Text="{Binding NewTierQty, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="Wysokość rabatu" Style="{StaticResource FieldLabel}" />
+                                                <TextBox Style="{StaticResource FlowNumericInput}"
+                                                         controls:InputHelper.Unit="%"
+                                                         controls:InputHelper.Placeholder="Rabat"
+                                                         Text="{Binding NewTierDiscount, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <ui:Button Grid.Column="4"
+                                                       Style="{StaticResource FlowInlineButton}"
+                                                       Content="Dodaj próg" Icon="{ui:SymbolIcon Add20}"
+                                                       Command="{Binding AddDiscountTierCommand}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <DataGrid Style="{StaticResource FlowDataGrid}"
+                                              ItemsSource="{Binding Settings.QuantityDiscountTiers}"
+                                              IsReadOnly="True"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              MaxHeight="240"
+                                              RowHeight="38">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Od ilości" Width="*"
+                                                                Binding="{Binding MinQuantity, StringFormat={}{0} szt.}"
+                                                                FontWeight="SemiBold" />
+                                            <DataGridTextColumn Header="Rabat" Width="110"
+                                                                Binding="{Binding DiscountPercent, StringFormat={}{0:0.##}%}"
+                                                                ElementStyle="{StaticResource RightAlignedNumericCell}"
+                                                                HeaderStyle="{StaticResource RightAlignedHeader}" />
+                                            <DataGridTemplateColumn Width="46">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <ui:Button Icon="{ui:SymbolIcon Delete20}"
+                                                                   Style="{StaticResource HoverDeleteIconButton}"
+                                                                   HorizontalAlignment="Center" Padding="6,4"
+                                                                   ToolTip="Usuń próg rabatowy"
+                                                                   Command="{Binding DataContext.RemoveDiscountTierCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                   CommandParameter="{Binding}" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ==================== ZAKŁADKA 3: KOPIE ZAPASOWE I BAZA ==================== -->
+                <Grid Visibility="{Binding IsBackupTabActive, Converter={StaticResource BoolToVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1*" MinWidth="380" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="1.25*" MinWidth="440" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Karta 1: Tworzenie, wczytywanie i automatyzacja kopii -->
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Style="{StaticResource StepBadgeBorder}">
+                                    <TextBlock Text="1" Style="{StaticResource StepBadgeText}" />
+                                </Border>
+                                <TextBlock Text="Zarządzanie kopią bazy SQLite" FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource MutedCaption}" Margin="0,0,0,14"
+                                       Text="Kopia zapasowa (.flowbackup) zawiera pełną lokalną bazę danych (filamenty, drukarki, klienci, historia wycen, ustawienia) oraz załączone pliki modeli 3D." />
+
+                            <WrapPanel Margin="0,0,0,14">
+                                <ui:Button Content="Utwórz kopię" Icon="{ui:SymbolIcon ArrowDownload24}"
+                                           Appearance="Primary" Padding="14,7" Margin="0,0,8,6"
+                                           Command="{Binding CreateBackupCommand}" />
+                                <ui:Button Content="Wczytaj z kopii" Icon="{ui:SymbolIcon ArrowUpload24}"
+                                           Appearance="Secondary" Padding="14,7" Margin="0,0,8,6"
+                                           Command="{Binding RestoreBackupFromFileCommand}" />
+                                <ui:Button Content="Folder kopii" Icon="{ui:SymbolIcon FolderOpen24}"
+                                           Appearance="Secondary" Padding="12,7" Margin="0,0,0,6"
+                                           Command="{Binding OpenBackupsFolderCommand}" />
+                            </WrapPanel>
+
+                            <Border Background="{DynamicResource FlowInputBg}"
+                                    BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                    CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Style="{StaticResource FlowToggleSwitch}"
+                                              Content="Automatyczna kopia przy zamykaniu"
+                                              IsChecked="{Binding Settings.AutomaticBackups}" VerticalAlignment="Center" FontWeight="Medium" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Zachowuj:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"
+                                                   Foreground="{DynamicResource FlowTextSecondary}" />
+                                        <TextBox Width="82" Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="szt."
+                                                 Text="{Binding Settings.AutomaticBackupsToKeep, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Background="{DynamicResource FlowInputBg}"
+                                    BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                    CornerRadius="6" Padding="12,8">
+                                <TextBlock FontSize="11.5" Foreground="{DynamicResource FlowTextSecondary}" TextWrapping="Wrap">
+                                    <Run Text="Lokalizacja bazy: " Foreground="{DynamicResource FlowTextMuted}" />
+                                    <Run Text="{Binding DataDirectoryPath, Mode=OneWay}" FontFamily="Consolas" />
+                                </TextBlock>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Karta 2: Lista lokalnych kopii zapasowych -->
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Style="{StaticResource StepBadgeBorder}">
+                                    <TextBlock Text="2" Style="{StaticResource StepBadgeText}" />
+                                </Border>
+                                <TextBlock Text="Ostatnie lokalne kopie zapasowe" FontSize="14" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <DataGrid Style="{StaticResource FlowDataGrid}"
+                                      ItemsSource="{Binding Backups}"
+                                      IsReadOnly="True"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      MaxHeight="340"
+                                      RowHeight="38">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Plik" Binding="{Binding FileName}" Width="1.5*" FontWeight="SemiBold" />
+                                    <DataGridTextColumn Header="Data" Binding="{Binding CreatedAt, StringFormat=dd.MM.yyyy HH:mm}" Width="124" />
+                                    <DataGridTextColumn Header="Rozmiar" Width="82"
+                                                        Binding="{Binding SizeBytes, Converter={StaticResource BytesFmt}}"
+                                                        ElementStyle="{StaticResource RightAlignedNumericCell}"
+                                                        HeaderStyle="{StaticResource RightAlignedHeader}" />
+                                    <DataGridTemplateColumn Width="98">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ui:Button Content="Przywróć" Appearance="Secondary" FontSize="11.5" Padding="10,4"
+                                                           Command="{Binding DataContext.RestoreSelectedBackupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                           CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -1,0 +1,559 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                    xmlns:ctrl="clr-namespace:Flow.App.Controls">
+
+    <!-- ==================== KARTY I TYPOGRAFIA ==================== -->
+    <Style x:Key="CardBorder" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource FlowCardBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FlowBorderSubtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <Style x:Key="SubtleCardBorder" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource FlowCardSubtleBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FlowBorderSubtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12,10" />
+    </Style>
+
+    <Style x:Key="PageHeader" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+    </Style>
+
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+
+    <Style x:Key="FieldLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextSecondary}" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+
+    <Style x:Key="MutedCaption" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextSecondary}" />
+    </Style>
+
+    <!-- Odznaki kroków 1, 2, 3, 4 (techniczne, kwadratowo-zaokrąglone, monospace) -->
+    <Style x:Key="StepBadgeBorder" TargetType="Border">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Background" Value="{DynamicResource FlowBadgeBg}" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+    </Style>
+
+    <Style x:Key="StepBadgeText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowBadgeText}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- ==================== PRZYCISKI GLOBALNE (ZERO NIEBIESKIEGO) ==================== -->
+    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Cursor" Value="Hand" />
+        <Style.Triggers>
+            <Trigger Property="Appearance" Value="Primary">
+                <Setter Property="Background" Value="{DynamicResource FlowAccentBg}" />
+                <Setter Property="Foreground" Value="{DynamicResource FlowAccentText}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource FlowAccentBg}" />
+                <Setter Property="MouseOverBackground" Value="{DynamicResource FlowAccentHoverBg}" />
+                <Setter Property="MouseOverBorderBrush" Value="{DynamicResource FlowAccentHoverBg}" />
+                <Setter Property="PressedBackground" Value="{DynamicResource FlowAccentHoverBg}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Trigger>
+            <Trigger Property="Appearance" Value="Secondary">
+                <Setter Property="Background" Value="{DynamicResource FlowInputBg}" />
+                <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource FlowBorderSubtle}" />
+                <Setter Property="MouseOverBackground" Value="{DynamicResource FlowBadgeBg}" />
+                <Setter Property="MouseOverBorderBrush" Value="{DynamicResource FlowRowSelectedBorder}" />
+            </Trigger>
+            <Trigger Property="Appearance" Value="Danger">
+                <Setter Property="Background" Value="{DynamicResource FlowDangerBg}" />
+                <Setter Property="Foreground" Value="{DynamicResource FlowDanger}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource FlowDangerBorder}" />
+                <Setter Property="MouseOverBackground" Value="#2BEF4444" />
+                <Setter Property="MouseOverBorderBrush" Value="{DynamicResource FlowDanger}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Przycisk destrukcyjny (obrysowy czerwony) -->
+    <Style x:Key="DestructiveButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Appearance" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FlowDestructiveBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowDestructiveText}" />
+        <Setter Property="MouseOverBackground" Value="{DynamicResource FlowDestructiveHoverBg}" />
+        <Setter Property="MouseOverBorderBrush" Value="{DynamicResource FlowDestructiveText}" />
+    </Style>
+
+    <!-- Dyskretna ikona kosza/usuwania: szara, czerwona dopiero po najechaniu -->
+    <Style x:Key="HoverDeleteIconButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Appearance" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextMuted}" />
+        <Setter Property="MouseOverBackground" Value="{DynamicResource FlowDangerBg}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource FlowDanger}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Kwadratowy przycisk akcji obok pola formularza (40x40px, zaokrąglenie 6px) -->
+    <Style x:Key="FlowSquareIconButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Appearance" Value="Secondary" />
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="MinWidth" Value="40" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+
+    <!-- Przycisk w jednym rzędzie z polami formularza (stała wysokość 40px, zaokrąglenie 6px) -->
+    <Style x:Key="FlowInlineButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Appearance" Value="Secondary" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+
+    <!-- ==================== GLOBALNE COMBOBOX I DATEPICKER (40PX, 6PX RADIUS) ==================== -->
+    <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Background" Value="{DynamicResource FlowInputBg}" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FlowInputBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="12,0,10,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style TargetType="DatePicker" BasedOn="{StaticResource {x:Type DatePicker}}">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Background" Value="{DynamicResource FlowInputBg}" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FlowInputBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- ==================== MONOCHROMATYCZNE CHECKBOXY I TOGGLE SWITCHE ==================== -->
+    <Style TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent">
+                        <Border x:Name="Box"
+                                Width="18" Height="18"
+                                CornerRadius="4"
+                                Background="{DynamicResource FlowInputBg}"
+                                BorderBrush="{DynamicResource FlowRowSelectedBorder}"
+                                BorderThickness="1.2"
+                                VerticalAlignment="Center">
+                            <Path x:Name="CheckMark"
+                                  Data="M 3.5,9 L 7,12.5 L 14,5"
+                                  Stroke="{DynamicResource FlowAccentText}"
+                                  StrokeThickness="2"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Visibility="Collapsed" />
+                        </Border>
+                        <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource FlowTextPrimary}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource FlowAccentBg}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource FlowAccentBg}" />
+                            <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Nowoczesny biało-czarny przełącznik (Toggle Switch) -->
+    <Style x:Key="FlowToggleSwitch" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <DockPanel Background="Transparent" VerticalAlignment="Center">
+                        <Border x:Name="Track"
+                                DockPanel.Dock="Left"
+                                Width="38" Height="20"
+                                CornerRadius="10"
+                                Background="{DynamicResource FlowAppBg}"
+                                BorderBrush="{DynamicResource FlowRowSelectedBorder}"
+                                BorderThickness="1.2"
+                                Padding="2"
+                                VerticalAlignment="Center">
+                            <Ellipse x:Name="Thumb"
+                                     Width="14" Height="14"
+                                     Fill="{DynamicResource FlowTextSecondary}"
+                                     HorizontalAlignment="Left"
+                                     VerticalAlignment="Center" />
+                        </Border>
+                        <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource FlowTextPrimary}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource FlowAccentBg}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource FlowAccentBg}" />
+                            <Setter TargetName="Thumb" Property="Fill" Value="{DynamicResource FlowAccentText}" />
+                            <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ==================== POLA INPUT Z SUFIKSEM JEDNOSTKI (STAŁA WYSOKOŚĆ 40PX) ==================== -->
+    <Style x:Key="FlowInput" TargetType="TextBox">
+        <Setter Property="Background" Value="{DynamicResource FlowInputBg}" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource FlowTextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FlowInputBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="RootBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="6"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock x:Name="PlaceholderText"
+                                       Grid.Column="0"
+                                       Text="{Binding Path=(ctrl:InputHelper.Placeholder), RelativeSource={RelativeSource TemplatedParent}}"
+                                       Foreground="{DynamicResource FlowTextMuted}"
+                                       FontSize="{TemplateBinding FontSize}"
+                                       Margin="{TemplateBinding Padding}"
+                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                       IsHitTestVisible="False"
+                                       TextTrimming="CharacterEllipsis"
+                                       Visibility="Collapsed" />
+
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Grid.Column="0"
+                                          Margin="0"
+                                          Padding="{TemplateBinding Padding}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden" />
+
+                            <TextBlock x:Name="UnitSuffix"
+                                       Grid.Column="1"
+                                       Text="{Binding Path=(ctrl:InputHelper.Unit), RelativeSource={RelativeSource TemplatedParent}}"
+                                       Foreground="{DynamicResource FlowTextMuted}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0"
+                                       IsHitTestVisible="False" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="PlaceholderText" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="ctrl:InputHelper.Unit" Value="">
+                            <Setter TargetName="UnitSuffix" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="RootBorder" Property="Background" Value="{DynamicResource FlowInputHoverBg}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="RootBorder" Property="Background" Value="{DynamicResource FlowInputFocusBg}" />
+                            <Setter TargetName="RootBorder" Property="BorderBrush" Value="{DynamicResource FlowInputFocusBorder}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="RootBorder" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="FlowNumericInput" TargetType="TextBox" BasedOn="{StaticResource FlowInput}">
+        <Setter Property="TextAlignment" Value="Left" />
+        <Setter Property="Padding" Value="12,0,6,0" />
+    </Style>
+
+    <Style x:Key="FlowMultilineInput" TargetType="TextBox" BasedOn="{StaticResource FlowInput}">
+        <Setter Property="AcceptsReturn" Value="True" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Height" Value="Auto" />
+        <Setter Property="MinHeight" Value="72" />
+    </Style>
+
+    <!-- ==================== SEGMENTED TAB RADIO ==================== -->
+    <Style x:Key="SegmentedTabRadio" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextSecondary}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="TabBorder"
+                            Background="Transparent"
+                            CornerRadius="6"
+                            Padding="10,7"
+                            BorderThickness="1"
+                            BorderBrush="Transparent">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource FlowTabActiveBg}" />
+                            <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource FlowTabActiveBg}" />
+                            <Setter Property="Foreground" Value="{DynamicResource FlowTabActiveText}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ==================== ZWIJANE SEKCJE (AKORDEON) ==================== -->
+    <Style x:Key="FlowSectionExpander" TargetType="Expander">
+        <Setter Property="Background" Value="{DynamicResource FlowCardBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FlowBorderSubtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8">
+                        <DockPanel>
+                            <ToggleButton x:Name="HeaderToggle"
+                                          DockPanel.Dock="Top"
+                                          IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Background="Transparent"
+                                          BorderThickness="0"
+                                          Cursor="Hand"
+                                          HorizontalAlignment="Stretch"
+                                          HorizontalContentAlignment="Stretch">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="HdrBorder" Background="Transparent" Padding="12,10" CornerRadius="8">
+                                            <DockPanel LastChildFill="True">
+                                                <ui:SymbolIcon x:Name="Chevron"
+                                                               DockPanel.Dock="Right"
+                                                               Symbol="ChevronDown20"
+                                                               FontSize="15"
+                                                               Foreground="{DynamicResource FlowTextSecondary}"
+                                                               VerticalAlignment="Center"
+                                                               Margin="12,0,0,0" />
+                                                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="HdrBorder" Property="Background" Value="{DynamicResource FlowRowHoverBg}" />
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Chevron" Property="Symbol" Value="ChevronUp20" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                                <ContentPresenter ContentSource="Header" />
+                            </ToggleButton>
+
+                            <Border x:Name="ContentHost"
+                                    Visibility="Collapsed"
+                                    BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                    BorderThickness="0,1,0,0"
+                                    Padding="12,12,12,12">
+                                <ContentPresenter />
+                            </Border>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="ContentHost" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="FlowPanelExpander" TargetType="Expander" BasedOn="{StaticResource FlowSectionExpander}">
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Style.Triggers>
+            <Trigger Property="IsExpanded" Value="False">
+                <Setter Property="VerticalAlignment" Value="Top" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ==================== TABELE (DATAGRID) ==================== -->
+    <Style x:Key="RightAlignedNumericCell" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="Padding" Value="0,0,8,0" />
+    </Style>
+
+    <Style x:Key="FlowColumnHeader" TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="{DynamicResource FlowCardSubtleBg}" />
+        <Setter Property="Foreground" Value="{DynamicResource FlowTextSecondary}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FlowBorderSubtle}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+
+    <Style x:Key="RightAlignedHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource FlowColumnHeader}">
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+        <Setter Property="Padding" Value="8,8,10,8" />
+    </Style>
+
+    <Style x:Key="FlowDataGrid" TargetType="DataGrid">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="RowBackground" Value="Transparent" />
+        <Setter Property="AlternatingRowBackground" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource FlowBorderSubtle}" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="SelectionMode" Value="Single" />
+        <Setter Property="CanUserAddRows" Value="False" />
+        <Setter Property="CanUserDeleteRows" Value="False" />
+        <Setter Property="CanUserResizeRows" Value="False" />
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+        <Setter Property="RowHeaderWidth" Value="0" />
+        <Setter Property="ColumnHeaderStyle" Value="{StaticResource FlowColumnHeader}" />
+        <Setter Property="RowStyle">
+            <Setter.Value>
+                <Style TargetType="DataGridRow">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="Margin" Value="0,1" />
+                    <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Style.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource FlowRowHoverBg}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource FlowRowSelectedBg}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource FlowRowSelectedBorder}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="CellStyle">
+            <Setter.Value>
+                <Style TargetType="DataGridCell">
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Padding" Value="8,4" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                    <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="DataGridCell">
+                                <Border Padding="{TemplateBinding Padding}" Background="Transparent" SnapsToDevicePixels="True">
+                                    <ContentPresenter VerticalAlignment="Center" />
+                                </Border>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                    <Style.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

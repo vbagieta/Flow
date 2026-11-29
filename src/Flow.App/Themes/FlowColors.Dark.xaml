@@ -1,0 +1,66 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Globalna techniczna czerń i neutralne szarości (Dark Mode) -->
+    <SolidColorBrush x:Key="FlowAppBg" Color="#09090B" />
+    <SolidColorBrush x:Key="FlowSidebarBg" Color="#09090B" />
+    <SolidColorBrush x:Key="FlowCardBg" Color="#111113" />
+    <SolidColorBrush x:Key="FlowCardSubtleBg" Color="#18181B" />
+    <SolidColorBrush x:Key="FlowInputBg" Color="#18181B" />
+    <SolidColorBrush x:Key="FlowInputHoverBg" Color="#202024" />
+    <SolidColorBrush x:Key="FlowInputFocusBg" Color="#18181B" />
+
+    <!-- Obramowania -->
+    <SolidColorBrush x:Key="FlowBorderSubtle" Color="#27272A" />
+    <SolidColorBrush x:Key="FlowInputBorder" Color="#27272A" />
+    <SolidColorBrush x:Key="FlowInputFocusBorder" Color="#FAFAFA" />
+
+    <!-- Teksty -->
+    <SolidColorBrush x:Key="FlowTextPrimary" Color="#FAFAFA" />
+    <SolidColorBrush x:Key="FlowTextSecondary" Color="#A1A1AA" />
+    <SolidColorBrush x:Key="FlowTextMuted" Color="#71717A" />
+
+    <!-- Monochromatyczny akcent główny (czysta biel / czarny tekst) -->
+    <SolidColorBrush x:Key="FlowAccent" Color="#FAFAFA" />
+    <SolidColorBrush x:Key="FlowAccentBg" Color="#FAFAFA" />
+    <SolidColorBrush x:Key="FlowAccentHoverBg" Color="#E4E4E7" />
+    <SolidColorBrush x:Key="FlowAccentText" Color="#09090B" />
+
+    <!-- Kolory wyłącznie semantyczne: Zieleń (zysk, akceptacja, gotowość) i Czerwień (usuwanie, błędy, braki) -->
+    <SolidColorBrush x:Key="FlowPositive" Color="#10B981" />
+    <SolidColorBrush x:Key="FlowPositiveBg" Color="#1A10B981" />
+    <SolidColorBrush x:Key="FlowPositiveBorder" Color="#4D10B981" />
+
+    <SolidColorBrush x:Key="FlowDanger" Color="#EF4444" />
+    <SolidColorBrush x:Key="FlowDangerBg" Color="#1AEF4444" />
+    <SolidColorBrush x:Key="FlowDangerBorder" Color="#4DEF4444" />
+
+    <SolidColorBrush x:Key="FlowWarningBg" Color="#1AEF4444" />
+    <SolidColorBrush x:Key="FlowWarningBorder" Color="#4DEF4444" />
+    <SolidColorBrush x:Key="FlowWarningText" Color="#EF4444" />
+
+    <!-- Odznaki kroków 1..4 (ciemnoszare z białym tekstem) -->
+    <SolidColorBrush x:Key="FlowBadgeBg" Color="#27272A" />
+    <SolidColorBrush x:Key="FlowBadgeText" Color="#FAFAFA" />
+
+    <!-- Wiersze tabel i list -->
+    <SolidColorBrush x:Key="FlowRowHoverBg" Color="#18181B" />
+    <SolidColorBrush x:Key="FlowRowSelectedBg" Color="#1F1F23" />
+    <SolidColorBrush x:Key="FlowRowSelectedBorder" Color="#71717A" />
+
+    <!-- Przycisk destrukcyjny -->
+    <SolidColorBrush x:Key="FlowDestructiveBorder" Color="#4DEF4444" />
+    <SolidColorBrush x:Key="FlowDestructiveText" Color="#EF4444" />
+    <SolidColorBrush x:Key="FlowDestructiveHoverBg" Color="#1AEF4444" />
+
+    <!-- Blok KPI i Dropzone -->
+    <SolidColorBrush x:Key="FlowKpiBg" Color="#111113" />
+    <SolidColorBrush x:Key="FlowKpiBorder" Color="#27272A" />
+    <SolidColorBrush x:Key="FlowDropzoneBg" Color="#111113" />
+    <SolidColorBrush x:Key="FlowDropzoneHoverBg" Color="#18181B" />
+    <SolidColorBrush x:Key="FlowDropzoneBorder" Color="#52525B" />
+
+    <!-- Segmented Tabs -->
+    <SolidColorBrush x:Key="FlowTabTrackBg" Color="#18181B" />
+    <SolidColorBrush x:Key="FlowTabActiveBg" Color="#FAFAFA" />
+    <SolidColorBrush x:Key="FlowTabActiveText" Color="#09090B" />
+</ResourceDictionary>

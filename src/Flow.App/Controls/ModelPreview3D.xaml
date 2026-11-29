@@ -1,0 +1,96 @@
+<UserControl x:Class="Flow.App.Controls.ModelPreview3D"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             MinHeight="240"
+             Background="Transparent">
+    <Border CornerRadius="8"
+            BorderBrush="{DynamicResource FlowBorderSubtle}"
+            BorderThickness="1"
+            Background="#09090B"
+            ClipToBounds="True">
+        <Grid>
+            <Viewport3D x:Name="Viewport"
+                        ClipToBounds="True"
+                        MouseDown="Viewport_MouseDown"
+                        MouseMove="Viewport_MouseMove"
+                        MouseUp="Viewport_MouseUp"
+                        MouseWheel="Viewport_MouseWheel">
+                <Viewport3D.Camera>
+                    <PerspectiveCamera x:Name="Camera"
+                                       FieldOfView="42"
+                                       NearPlaneDistance="0.5"
+                                       FarPlaneDistance="10000"
+                                       UpDirection="0,0,1" />
+                </Viewport3D.Camera>
+                <ModelVisual3D x:Name="LightsVisual">
+                    <ModelVisual3D.Content>
+                        <Model3DGroup>
+                            <AmbientLight Color="#556677" />
+                            <DirectionalLight Color="#FFFFFF" Direction="-0.5,-0.7,-1.0" />
+                            <DirectionalLight Color="#88AACC" Direction="0.8,0.6,-0.4" />
+                            <DirectionalLight Color="#445566" Direction="0.2,-0.5,0.9" />
+                        </Model3DGroup>
+                    </ModelVisual3D.Content>
+                </ModelVisual3D>
+                <ModelVisual3D x:Name="GridVisual" />
+                <ModelVisual3D x:Name="ContentVisual" />
+            </Viewport3D>
+
+            <!-- Górny pasek informacyjny i sterowanie -->
+            <Border VerticalAlignment="Top"
+                    HorizontalAlignment="Stretch"
+                    Background="#CC09090B"
+                    Padding="10,6">
+                <DockPanel>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <ComboBox x:Name="ModeCombo"
+                                  Visibility="Collapsed"
+                                  Width="115"
+                                  Margin="0,0,6,0"
+                                  FontSize="12"
+                                  SelectionChanged="ModeCombo_SelectionChanged">
+                            <ComboBoxItem Content="Model 3D" Tag="mesh" />
+                            <ComboBoxItem Content="Ścieżki G-code" Tag="toolpath" />
+                        </ComboBox>
+                        <ui:Button Content="Reset"
+                                   Icon="{ui:SymbolIcon ArrowReset20}"
+                                   Appearance="Secondary"
+                                   FontSize="11"
+                                   Padding="8,3"
+                                   Click="ResetCamera_Click" />
+                    </StackPanel>
+                    <TextBlock x:Name="InfoText"
+                               Foreground="#E2E8F0"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               Text="Brak załadowanego modelu 3D" />
+                </DockPanel>
+            </Border>
+
+            <!-- Dolna podpowiedź -->
+            <TextBlock x:Name="HintText"
+                       VerticalAlignment="Bottom"
+                       HorizontalAlignment="Left"
+                       Margin="10,0,0,6"
+                       Foreground="#94A3B8"
+                       FontSize="11"
+                       IsHitTestVisible="False"
+                       Text="LPM: obrót  •  PPM: przesunięcie  •  Kółko: zoom" />
+
+            <!-- Stan pusty -->
+            <StackPanel x:Name="EmptyOverlay"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        IsHitTestVisible="False">
+                <ui:SymbolIcon Symbol="Cube24" FontSize="36" Foreground="#475569" HorizontalAlignment="Center" />
+                <TextBlock Text="Zaimportuj plik G-code, 3MF lub STL, aby zobaczyć podgląd 3D"
+                           Foreground="#94A3B8"
+                           FontSize="12.5"
+                           Margin="0,8,0,0"
+                           TextAlignment="Center" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,599 @@
+<UserControl x:Class="Flow.App.Views.PrintersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:Flow.App.Controls">
+    <Grid Margin="20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:Button x:Name="BambuPresetsButton"
+                           Content="Presety Bambu Lab ▾"
+                           Icon="{ui:SymbolIcon Cube20}"
+                           Appearance="Secondary"
+                           Margin="0,0,8,0"
+                           Click="BambuPresetsButton_Click">
+                    <ui:Button.ContextMenu>
+                        <ContextMenu x:Name="BambuPresetsMenu" />
+                    </ui:Button.ContextMenu>
+                </ui:Button>
+                <ui:Button Content="Dodaj drukarkę"
+                           Icon="{ui:SymbolIcon Add24}"
+                           Appearance="Primary"
+                           Command="{Binding AddNewCommand}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Drukarki 3D" Style="{StaticResource PageHeader}" />
+                <TextBlock Text="Amortyzacja, serwis, komora grzana oraz średni pobór mocy dla poszczególnych materiałów" Style="{StaticResource MutedCaption}" />
+            </StackPanel>
+        </DockPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1*" MinWidth="360" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="1.45*" MinWidth="480" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Lewa: spójny pasek wyszukiwania (40px) + lista drukarek -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="170" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0"
+                                 Style="{StaticResource FlowInput}"
+                                 controls:InputHelper.Placeholder="Szukaj..."
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox Grid.Column="2"
+                                  ItemsSource="{Binding ChamberFilterOptions}"
+                                  SelectedItem="{Binding SelectedChamberFilter}" />
+                    </Grid>
+
+                    <Grid>
+                        <DataGrid Style="{StaticResource FlowDataGrid}"
+                              ItemsSource="{Binding Printers}"
+                              SelectedItem="{Binding SelectedPrinter}"
+                              IsReadOnly="True"
+                              RowHeight="44"
+                              HorizontalScrollBarVisibility="Disabled">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Drukarka" Binding="{Binding DisplayName}" Width="1.4*" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Cena" Width="100"
+                                                Binding="{Binding PurchasePrice, Converter={StaticResource Money}}"
+                                                ElementStyle="{StaticResource RightAlignedNumericCell}"
+                                                HeaderStyle="{StaticResource RightAlignedHeader}" />
+                            <DataGridTextColumn Header="Amort. / h" Width="88"
+                                                Binding="{Binding AmortizationPerHour, Converter={StaticResource Money}}"
+                                                HeaderStyle="{StaticResource RightAlignedHeader}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource RightAlignedNumericCell}">
+                                        <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTemplateColumn Width="74">
+                                <DataGridTemplateColumn.Header>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                                                ToolTip="Komora grzana / zamknięta obudowa">
+                                        <ui:SymbolIcon Symbol="Temperature20" FontSize="15" />
+                                    </StackPanel>
+                                </DataGridTemplateColumn.Header>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Border Background="{DynamicResource FlowPositiveBg}" BorderBrush="{DynamicResource FlowPositiveBorder}" BorderThickness="1"
+                                                    CornerRadius="4" Padding="6,2"
+                                                    ToolTip="Posiada aktywnie grzaną komorę"
+                                                    Visibility="{Binding HasHeatedChamber, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="Grzana" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FlowPositive}" />
+                                            </Border>
+                                            <StackPanel Visibility="{Binding HasHeatedChamber, Converter={StaticResource InvBoolToVis}}">
+                                                <Border Background="{DynamicResource FlowCardSubtleBg}"
+                                                        BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                                        CornerRadius="4" Padding="6,2"
+                                                        ToolTip="Zamknięta obudowa (bez aktywnego grzania komory)"
+                                                        Visibility="{Binding IsEnclosed, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="Zamkn." FontSize="11" Foreground="{DynamicResource FlowTextSecondary}" />
+                                                </Border>
+                                                <TextBlock Text="Otw." FontSize="11" Foreground="{DynamicResource FlowTextMuted}"
+                                                           HorizontalAlignment="Center" ToolTip="Otwarta konstrukcja"
+                                                           Visibility="{Binding IsEnclosed, Converter={StaticResource InvBoolToVis}}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- Stan pusty bez zduplikowanego przycisku -->
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20"
+                                Visibility="{Binding Printers.Count, Converter={StaticResource InvBoolToVis}}">
+                        <Border Width="56" Height="56" CornerRadius="10"
+                                Background="{DynamicResource FlowCardSubtleBg}"
+                                BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                HorizontalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Print24" FontSize="26" Foreground="{DynamicResource FlowTextMuted}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Brak drukarek w bazie" FontSize="15" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource FlowTextPrimary}" HorizontalAlignment="Center" Margin="0,10,0,4" />
+                        <TextBlock Text="Kliknij „Dodaj drukarkę” w prawym górnym rogu, aby dodać pierwsze urządzenie."
+                                   Style="{StaticResource MutedCaption}" TextWrapping="Wrap" MaxWidth="290"
+                                   TextAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- Prawa: Parametry drukarki w 4 logicznych kartach -->
+            <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="14">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                    <Grid Margin="0,0,0,28">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,56"
+                                    Visibility="{Binding EditingPrinter, Converter={StaticResource InvBoolToVis}}">
+                            <ui:SymbolIcon Symbol="Print24" FontSize="34" Foreground="{DynamicResource FlowTextMuted}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Wybierz drukarkę z listy lub dodaj nową"
+                                       Style="{StaticResource MutedCaption}" Margin="0,10,0,0" />
+                        </StackPanel>
+
+                        <StackPanel DataContext="{Binding EditingPrinter}"
+                                    Visibility="{Binding ., Converter={StaticResource BoolToVis}}">
+
+                            <!-- SEKCJA 1: Identyfikacja urządzenia -->
+                            <Border Style="{StaticResource SubtleCardBorder}" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource StepBadgeBorder}">
+                                            <TextBlock Text="1" Style="{StaticResource StepBadgeText}" />
+                                        </Border>
+                                        <TextBlock Text="Identyfikacja urządzenia" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Producent" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowInput}"
+                                                     controls:InputHelper.Placeholder="Producent"
+                                                     Text="{Binding Manufacturer, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Model" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowInput}"
+                                                     controls:InputHelper.Placeholder="Model"
+                                                     Text="{Binding Model, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- SEKCJA 2: Koszty i amortyzacja -->
+                            <Border Style="{StaticResource SubtleCardBorder}" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource StepBadgeBorder}">
+                                            <TextBlock Text="2" Style="{StaticResource StepBadgeText}" />
+                                        </Border>
+                                        <TextBlock Text="Koszty i amortyzacja" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="10" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <StackPanel Grid.Row="0" Grid.Column="0">
+                                            <TextBlock Text="Cena zakupu" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="zł"
+                                                     Text="{Binding PurchasePrice, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="0" Grid.Column="2">
+                                            <TextBlock Text="Wartość odsprzedaży" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="zł"
+                                                     Text="{Binding ResidualValue, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="2" Grid.Column="0">
+                                            <TextBlock Text="Żywotność" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="h"
+                                                     Text="{Binding LifetimeHours, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="2" Grid.Column="2">
+                                            <TextBlock Text="Serwis i części" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="zł/h"
+                                                     Text="{Binding MaintenanceCostPerHour, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Neutralne techniczne podsumowanie z białym lewym paskiem i kwotą monospace -->
+                                    <Border Background="{DynamicResource FlowInputBg}"
+                                            BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                            BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                                        <Grid>
+                                            <Border HorizontalAlignment="Left" Width="3" Background="{DynamicResource FlowTextPrimary}" />
+                                            <DockPanel Margin="14,10,12,10">
+                                                <TextBlock Text="Wyliczona amortyzacja za 1 godzinę druku:"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource FlowTextSecondary}"
+                                                           FontSize="12.5" FontWeight="Medium" />
+                                                <TextBlock Text="{Binding AmortizationPerHour, Converter={StaticResource Money}}"
+                                                           DockPanel.Dock="Right" FontFamily="Consolas" FontSize="15.5" FontWeight="Bold"
+                                                           Foreground="{DynamicResource FlowTextPrimary}"
+                                                           Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" />
+                                            </DockPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- SEKCJA 3: Specyfikacja techniczna i komora -->
+                            <Border Style="{StaticResource SubtleCardBorder}" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource StepBadgeBorder}">
+                                            <TextBlock Text="3" Style="{StaticResource StepBadgeText}" />
+                                        </Border>
+                                        <TextBlock Text="Specyfikacja techniczna i komora" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <!-- Monochromatyczne biało-czarne przełączniki (Toggle Switch) -->
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Column="0" Background="{DynamicResource FlowCardBg}"
+                                                BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                                CornerRadius="8" Padding="12,10">
+                                            <CheckBox Style="{StaticResource FlowToggleSwitch}"
+                                                      Content="Zamknięta obudowa"
+                                                      IsChecked="{Binding IsEnclosed}"
+                                                      FontWeight="Medium" />
+                                        </Border>
+
+                                        <Border Grid.Column="2" Background="{DynamicResource FlowCardBg}"
+                                                BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                                CornerRadius="8" Padding="12,10">
+                                            <CheckBox Style="{StaticResource FlowToggleSwitch}"
+                                                      Content="Komora grzana"
+                                                      IsChecked="{Binding HasHeatedChamber}"
+                                                      FontWeight="Medium" />
+                                        </Border>
+                                    </Grid>
+
+                                    <Border Background="{DynamicResource FlowCardBg}"
+                                            BorderBrush="{DynamicResource FlowRowSelectedBorder}" BorderThickness="1"
+                                            CornerRadius="8" Padding="12,10" Margin="0,0,0,12"
+                                            Visibility="{Binding HasHeatedChamber, Converter={StaticResource BoolToVis}}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="125" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="125" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                <TextBlock Text="Parametry komory grzanej"
+                                                           FontSize="12.5" FontWeight="Medium"
+                                                           Foreground="{DynamicResource FlowTextPrimary}" />
+                                                <TextBlock Text="Wymagane m.in. dla materiałów technicznych (PA, PC, PA-CF)"
+                                                           FontSize="11" Foreground="{DynamicResource FlowTextSecondary}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="Max temp." Style="{StaticResource FieldLabel}" />
+                                                <TextBox Style="{StaticResource FlowNumericInput}"
+                                                         controls:InputHelper.Unit="°C"
+                                                         Text="{Binding MaxChamberTemperature, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4">
+                                                <TextBlock Text="Narzut mocy" Style="{StaticResource FieldLabel}" />
+                                                <TextBox Style="{StaticResource FlowNumericInput}"
+                                                         controls:InputHelper.Unit="W"
+                                                         Text="{Binding ChamberHeatingDeltaWatts, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Siatka 3x2 -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="10" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <StackPanel Grid.Row="0" Grid.Column="0">
+                                            <TextBlock Text="Stół X" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="mm"
+                                                     Text="{Binding BuildVolumeX, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="0" Grid.Column="2">
+                                            <TextBlock Text="Stół Y" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="mm"
+                                                     Text="{Binding BuildVolumeY, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="0" Grid.Column="4">
+                                            <TextBlock Text="Wysokość Z" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="mm"
+                                                     Text="{Binding BuildVolumeZ, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="2" Grid.Column="0">
+                                            <TextBlock Text="Max temp. dyszy" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="°C"
+                                                     Text="{Binding MaxNozzleTemperature, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="2" Grid.Column="2">
+                                            <TextBlock Text="Maks. liczba filamentów" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="szt."
+                                                     Text="{Binding MaxFilaments, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="2" Grid.Column="4">
+                                            <TextBlock Text="Domyślny pobór mocy" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="W"
+                                                     Text="{Binding DefaultPowerWatts, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- SEKCJA 4: Rozszerzenia i profile energetyczne (Multi-Nozzle / AMS) -->
+                            <Border Style="{StaticResource SubtleCardBorder}" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource StepBadgeBorder}">
+                                            <TextBlock Text="4" Style="{StaticResource StepBadgeText}" />
+                                        </Border>
+                                        <TextBlock Text="Rozszerzenia i profile energetyczne (Multi-Nozzle / AMS)" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <!-- Multi-Nozzle -->
+                                    <Border Background="{DynamicResource FlowCardBg}"
+                                            BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                            CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <CheckBox Style="{StaticResource FlowToggleSwitch}"
+                                                      Content="Drukarka wielodyszowa (Multi-Nozzle)"
+                                                      IsChecked="{Binding MultiNozzleEnabled}"
+                                                      FontWeight="Medium" />
+                                            <Grid Margin="0,10,0,0"
+                                                  Visibility="{Binding MultiNozzleEnabled, Converter={StaticResource BoolToVis}}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="12" />
+                                                    <ColumnDefinition Width="160" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                    <TextBlock Text="Dodatkowy pobór mocy dla trybu Multi-Nozzle"
+                                                               FontSize="12.5" FontWeight="Medium"
+                                                               Foreground="{DynamicResource FlowTextPrimary}" />
+                                                    <TextBlock Text="Narzut na podgrzewanie i obsługę kolejnej dyszy (domyślnie 75 W)"
+                                                               FontSize="11" Foreground="{DynamicResource FlowTextSecondary}" />
+                                                </StackPanel>
+                                                <TextBox Grid.Column="2"
+                                                         Style="{StaticResource FlowNumericInput}"
+                                                         controls:InputHelper.Unit="W"
+                                                         Text="{Binding MultiNozzlePowerWatts, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Jednostki AMS -->
+                                    <Border Background="{DynamicResource FlowCardBg}"
+                                            BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                            CornerRadius="8" Padding="12,10">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,8">
+                                                <ui:Button DockPanel.Dock="Right"
+                                                           Content="Dodaj jednostkę AMS"
+                                                           Icon="{ui:SymbolIcon Add20}"
+                                                           Appearance="Secondary"
+                                                           FontSize="12"
+                                                           Padding="10,5"
+                                                           Command="{Binding DataContext.AddAmsUnitCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Podpięte systemy podawania i suszenia (AMS)"
+                                                               FontSize="12.5" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource FlowTextPrimary}" />
+                                                    <TextBlock Text="Skonfiguruj jedną lub wiele jednostek (np. AMS, AMS 2 Pro, AMS HT)"
+                                                               FontSize="11" Foreground="{DynamicResource FlowTextSecondary}" />
+                                                </StackPanel>
+                                            </DockPanel>
+
+                                            <ItemsControl ItemsSource="{Binding AmsUnits}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{DynamicResource FlowInputBg}"
+                                                                BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                                                BorderThickness="1" CornerRadius="6"
+                                                                Padding="10,8" Margin="0,6,0,0">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="1.4*" />
+                                                                    <ColumnDefinition Width="10" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="10" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="8" />
+                                                                    <ColumnDefinition Width="40" />
+                                                                </Grid.ColumnDefinitions>
+
+                                                                <StackPanel Grid.Column="0">
+                                                                    <TextBlock Text="Typ urządzenia" Style="{StaticResource FieldLabel}" />
+                                                                    <ComboBox ItemsSource="{Binding DataContext.AmsUnitTypeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                              SelectedItem="{Binding UnitType}">
+                                                                        <ComboBox.ItemTemplate>
+                                                                            <DataTemplate>
+                                                                                <TextBlock Text="{Binding Converter={StaticResource AmsTypeName}}" />
+                                                                            </DataTemplate>
+                                                                        </ComboBox.ItemTemplate>
+                                                                    </ComboBox>
+                                                                </StackPanel>
+
+                                                                <StackPanel Grid.Column="2">
+                                                                    <TextBlock Text="Moc podawania" Style="{StaticResource FieldLabel}" />
+                                                                    <TextBox Style="{StaticResource FlowNumericInput}"
+                                                                             controls:InputHelper.Unit="W"
+                                                                             Text="{Binding FeedPowerWatts, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                                </StackPanel>
+
+                                                                <StackPanel Grid.Column="4"
+                                                                            Visibility="{Binding SupportsDrying, Converter={StaticResource BoolToVis}}">
+                                                                    <TextBlock Text="Moc suszenia" Style="{StaticResource FieldLabel}" />
+                                                                    <TextBox Style="{StaticResource FlowNumericInput}"
+                                                                             controls:InputHelper.Unit="W"
+                                                                             Text="{Binding DryingPowerWatts, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                                </StackPanel>
+
+                                                                <ui:Button Grid.Column="6"
+                                                                           Icon="{ui:SymbolIcon Delete20}"
+                                                                           Style="{StaticResource HoverDeleteIconButton}"
+                                                                           Width="40" Height="40"
+                                                                           VerticalAlignment="Bottom" Padding="0"
+                                                                           ToolTip="Usuń jednostkę AMS"
+                                                                           Command="{Binding DataContext.RemoveAmsUnitCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                           CommandParameter="{Binding}" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- SEKCJA 5: Profil zużycia energii i Notatki -->
+                            <Border Style="{StaticResource SubtleCardBorder}" Padding="16" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Border Style="{StaticResource StepBadgeBorder}">
+                                            <TextBlock Text="5" Style="{StaticResource StepBadgeText}" />
+                                        </Border>
+                                        <TextBlock Text="Profil zużycia energii (według materiału) i Notatki" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <Border Background="{DynamicResource FlowCardBg}"
+                                            BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                            CornerRadius="8" Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <Border Background="{DynamicResource FlowInputBg}"
+                                                    BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="0,0,0,1"
+                                                    CornerRadius="8,8,0,0" Padding="10,10">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="10" />
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="10" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0">
+                                                        <TextBlock Text="Typ materiału" Style="{StaticResource FieldLabel}" />
+                                                        <ComboBox ItemsSource="{Binding DataContext.MaterialTypeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                  SelectedItem="{Binding DataContext.NewProfileMaterial, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                  IsEditable="True" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2">
+                                                        <TextBlock Text="Średnia moc" Style="{StaticResource FieldLabel}" />
+                                                        <TextBox Style="{StaticResource FlowNumericInput}" controls:InputHelper.Unit="W"
+                                                                 Text="{Binding DataContext.NewProfileWatts, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                    </StackPanel>
+                                                    <ui:Button Grid.Column="4"
+                                                               Style="{StaticResource FlowInlineButton}"
+                                                               Content="Dodaj / Zmień"
+                                                               Icon="{ui:SymbolIcon Add20}"
+                                                               Command="{Binding DataContext.AddPowerProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                </Grid>
+                                            </Border>
+
+                                            <DataGrid Style="{StaticResource FlowDataGrid}"
+                                                      ItemsSource="{Binding PowerProfiles}"
+                                                      IsReadOnly="True"
+                                                      HorizontalScrollBarVisibility="Disabled"
+                                                      MaxHeight="195"
+                                                      RowHeight="36">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="Materiał" Binding="{Binding MaterialType}" Width="*" FontWeight="SemiBold" />
+                                                    <DataGridTextColumn Header="Średni pobór mocy" Width="135"
+                                                                        Binding="{Binding AveragePowerWatts, StringFormat={}{0:0.##} W}"
+                                                                        ElementStyle="{StaticResource RightAlignedNumericCell}"
+                                                                        HeaderStyle="{StaticResource RightAlignedHeader}" />
+                                                    <DataGridTemplateColumn Width="44">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate>
+                                                                <ui:Button Icon="{ui:SymbolIcon Delete20}"
+                                                                           Style="{StaticResource HoverDeleteIconButton}"
+                                                                           HorizontalAlignment="Center" Padding="6,4"
+                                                                           ToolTip="Usuń profil mocy"
+                                                                           Command="{Binding DataContext.RemovePowerProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                           CommandParameter="{Binding}" />
+                                                            </DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Text="Notatki" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource FlowMultilineInput}"
+                                             controls:InputHelper.Placeholder="Notatki"
+                                             Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
+                                             MinHeight="64" />
+                                </StackPanel>
+                            </Border>
+
+                            <DockPanel>
+                                <ui:Button DockPanel.Dock="Right" Content="Usuń" Icon="{ui:SymbolIcon Delete20}"
+                                           Style="{StaticResource DestructiveButton}"
+                                           Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Button Content="Zapisz" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Margin="0,0,8,0"
+                                               Command="{Binding DataContext.SaveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                    <ui:Button Content="Duplikuj" Icon="{ui:SymbolIcon Copy20}" Appearance="Secondary"
+                                               Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

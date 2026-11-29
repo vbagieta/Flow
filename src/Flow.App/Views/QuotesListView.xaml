@@ -1,0 +1,165 @@
+<UserControl x:Class="Flow.App.Views.QuotesListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:Flow.App.Controls">
+    <Grid Margin="20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Pasek górny: akcje wybranej wyceny ukryte dopóki nic nie jest zaznaczone (bez zduplikowanego przycisku Nowa wycena) -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                        Visibility="{Binding SelectedQuote, Converter={StaticResource BoolToVis}}">
+                <ui:Button Content="Otwórz" Icon="{ui:SymbolIcon Open24}" Appearance="Primary" Margin="0,0,8,0"
+                           Command="{Binding OpenSelectedCommand}" />
+                <ui:Button Content="PDF klient" Icon="{ui:SymbolIcon DocumentPdf24}" Appearance="Secondary" Margin="0,0,8,0"
+                           Command="{Binding ExportClientPdfCommand}" />
+                <ui:Button Content="PDF wewn." Icon="{ui:SymbolIcon DocumentTable24}" Appearance="Secondary" Margin="0,0,8,0"
+                           Command="{Binding ExportInternalPdfCommand}" />
+                <ui:Button Content="Duplikuj" Icon="{ui:SymbolIcon Copy20}" Appearance="Secondary" Margin="0,0,8,0"
+                           Command="{Binding DuplicateCommand}" />
+                <ui:Button Content="Usuń" Icon="{ui:SymbolIcon Delete20}" Style="{StaticResource DestructiveButton}"
+                           Command="{Binding DeleteCommand}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Historia wycen" Style="{StaticResource PageHeader}" />
+                <TextBlock Text="Zapisane zlecenia z numeracją ROK/MIESIĄC/NUMER" Style="{StaticResource MutedCaption}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Karty KPI: Brutto w bieli, Zysk netto w zieleni -->
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="Wycen na liście" Style="{StaticResource MutedCaption}" />
+                    <TextBlock Text="{Binding TotalCount}" FontFamily="Consolas" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{DynamicResource FlowTextPrimary}"
+                               Typography.NumeralAlignment="Tabular" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="Zaakceptowane / zrealizowane (brutto)" Style="{StaticResource MutedCaption}" />
+                    <TextBlock Text="{Binding TotalAcceptedGross, Converter={StaticResource Money}}" FontFamily="Consolas" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{DynamicResource FlowTextPrimary}" Typography.NumeralAlignment="Tabular" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Style="{StaticResource CardBorder}" Padding="14,12">
+                <StackPanel>
+                    <TextBlock Text="Szacowany zysk netto (zaakceptowane)" Style="{StaticResource MutedCaption}" />
+                    <TextBlock Text="{Binding TotalProfitEstimate, Converter={StaticResource Money}}" FontFamily="Consolas" FontSize="22" FontWeight="SemiBold"
+                               Foreground="{DynamicResource FlowPositive}" Typography.NumeralAlignment="Tabular" Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Filtry i tabela -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="170" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0"
+                             Style="{StaticResource FlowInput}"
+                             controls:InputHelper.Placeholder="Szukaj..."
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    <ComboBox Grid.Column="2"
+                              ItemsSource="{Binding StatusFilters}"
+                              SelectedItem="{Binding SelectedStatusFilter}"
+                              DisplayMemberPath="Label" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0"
+                                Visibility="{Binding SelectedQuote, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Zmień status:" VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource MutedCaption}" />
+                        <ComboBox Width="170"
+                                  ItemsSource="{Binding AllStatuses}"
+                                  SelectedItem="{Binding SelectedQuote.Status, Mode=OneWay}"
+                                  SelectionChanged="QuickStatus_SelectionChanged">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource StatusPolish}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+
+                <Grid>
+                    <DataGrid Style="{StaticResource FlowDataGrid}"
+                              ItemsSource="{Binding Quotes}"
+                              SelectedItem="{Binding SelectedQuote}"
+                              IsReadOnly="True"
+                              RowHeight="42"
+                              HorizontalScrollBarVisibility="Disabled"
+                              MouseDoubleClick="QuotesGrid_MouseDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Nr zlecenia" Binding="{Binding Number}" Width="118" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Data" Binding="{Binding CreatedAt, StringFormat=dd.MM.yyyy}" Width="96" />
+                            <DataGridTextColumn Header="Klient" Binding="{Binding Customer.Name, TargetNullValue=(brak)}" Width="1.25*" />
+                            <DataGridTextColumn Header="Nazwa zlecenia" Binding="{Binding Title}" Width="1.45*" />
+                            <!-- Techniczne pigułki statusów -->
+                            <DataGridTemplateColumn Header="Status" Width="136">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding Status, Converter={StaticResource StatusBg}}"
+                                                BorderBrush="{Binding Status, Converter={StaticResource StatusBorder}}"
+                                                BorderThickness="1"
+                                                CornerRadius="4" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Status, Converter={StaticResource StatusPolish}}"
+                                                       Foreground="{Binding Status, Converter={StaticResource StatusBrush}}"
+                                                       FontSize="11.5" FontWeight="SemiBold" />
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Netto" Width="112"
+                                                Binding="{Binding TotalNet, Converter={StaticResource Money}}"
+                                                ElementStyle="{StaticResource RightAlignedNumericCell}"
+                                                HeaderStyle="{StaticResource RightAlignedHeader}" />
+                            <DataGridTextColumn Header="Brutto" Width="116"
+                                                Binding="{Binding TotalGross, Converter={StaticResource Money}}"
+                                                HeaderStyle="{StaticResource RightAlignedHeader}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource RightAlignedNumericCell}">
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="Foreground" Value="{DynamicResource FlowTextPrimary}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- Stan pusty -->
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20"
+                                Visibility="{Binding Quotes.Count, Converter={StaticResource InvBoolToVis}}">
+                        <Border Width="60" Height="60" CornerRadius="12"
+                                Background="{DynamicResource FlowCardSubtleBg}"
+                                BorderBrush="{DynamicResource FlowBorderSubtle}" BorderThickness="1"
+                                HorizontalAlignment="Center">
+                            <ui:SymbolIcon Symbol="DocumentBulletList24" FontSize="26" Foreground="{DynamicResource FlowTextMuted}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Brak zapisanych wycen" FontSize="15.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource FlowTextPrimary}" HorizontalAlignment="Center" Margin="0,12,0,4" />
+                        <TextBlock Text="Utwórz pierwszą wycenę i kliknij „Zapisz”, aby pojawiła się w historii."
+                                   Style="{StaticResource MutedCaption}" TextWrapping="Wrap" MaxWidth="320" TextAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
