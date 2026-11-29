@@ -351,8 +351,6 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="10" />
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="10" />
-                                            <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
                                             <TextBlock Text="Zamówiona ilość" Style="{StaticResource FieldLabel}" />
@@ -365,12 +363,6 @@
                                             <TextBox Style="{StaticResource FlowNumericInput}"
                                                      controls:InputHelper.Unit="szt."
                                                      Text="{Binding SelectedItem.PiecesPerPrint, UpdateSourceTrigger=PropertyChanged}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="4">
-                                            <TextBlock Text="Rabat ilościowy" Style="{StaticResource FieldLabel}" />
-                                            <TextBox Style="{StaticResource FlowNumericInput}"
-                                                     controls:InputHelper.Unit="%"
-                                                     Text="{Binding SelectedItem.QuantityDiscountPercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
                                         </StackPanel>
                                     </Grid>
                                 </StackPanel>
@@ -993,7 +985,7 @@
                           Style="{StaticResource FlowPanelExpander}"
                           IsExpanded="True">
                     <Expander.Header>
-                        <TextBlock Text="Koszty / Uwagi / Parametry" FontSize="13.5" FontWeight="SemiBold"
+                        <TextBlock Text="Koszty / Rabaty / Uwagi / Parametry" FontSize="13.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource FlowTextPrimary}" VerticalAlignment="Center" />
                     </Expander.Header>
 
@@ -1005,11 +997,15 @@
                                 CornerRadius="8"
                                 Padding="3"
                                 Margin="0,0,0,12">
-                            <UniformGrid Columns="3">
+                            <UniformGrid Columns="4">
                                 <RadioButton Style="{StaticResource SegmentedTabRadio}"
                                              GroupName="RightPanelTabs"
                                              Content="Koszty"
                                              IsChecked="{Binding IsCostsTabActive, Mode=TwoWay}" />
+                                <RadioButton Style="{StaticResource SegmentedTabRadio}"
+                                             GroupName="RightPanelTabs"
+                                             Content="Rabaty"
+                                             IsChecked="{Binding IsDiscountsTabActive, Mode=TwoWay}" />
                                 <RadioButton Style="{StaticResource SegmentedTabRadio}"
                                              GroupName="RightPanelTabs"
                                              Content="Uwagi"
@@ -1023,6 +1019,85 @@
 
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <Grid>
+                                <!-- ZAKŁADKA: Rabaty -->
+                                <StackPanel Visibility="{Binding IsDiscountsTabActive, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="Rabaty dla pozycji" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding Quote.Items}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource FlowInputBg}"
+                                                        BorderBrush="{DynamicResource FlowBorderSubtle}"
+                                                        BorderThickness="1" CornerRadius="6"
+                                                        Padding="8,6" Margin="0,0,0,6">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="8" />
+                                                            <ColumnDefinition Width="90" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource FlowTextPrimary}"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock FontSize="10.5" Foreground="{DynamicResource FlowTextMuted}">
+                                                                <Run Text="{Binding Quantity, Mode=OneWay}" /><Run Text=" szt." />
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <TextBox Grid.Column="2"
+                                                                 Style="{StaticResource FlowNumericInput}"
+                                                                 controls:InputHelper.Unit="%"
+                                                                 Text="{Binding QuantityDiscountPercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Height="1" Background="{DynamicResource FlowBorderSubtle}" Margin="0,6,0,10" />
+
+                                    <TextBlock Text="Rabat na całe zamówienie" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                                    <CheckBox Style="{StaticResource FlowToggleSwitch}"
+                                              Content="Rabat kwotowy (zł netto zamiast %)"
+                                              IsChecked="{Binding Quote.UseOrderDiscountAmount}"
+                                              Margin="0,0,0,8" />
+
+                                    <StackPanel Visibility="{Binding Quote.UseOrderDiscountAmount, Converter={StaticResource InvBoolToVis}}"
+                                                Margin="0,0,0,10">
+                                        <TextBlock Text="Rabat procentowy na zlecenie" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="%"
+                                                 Text="{Binding Quote.DiscountPercent, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+
+                                    <StackPanel Visibility="{Binding Quote.UseOrderDiscountAmount, Converter={StaticResource BoolToVis}}"
+                                                Margin="0,0,0,10">
+                                        <TextBlock Text="Rabat kwotowy na zlecenie (netto)" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="zł"
+                                                 Text="{Binding Quote.DiscountAmount, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                    </StackPanel>
+
+                                    <Border Height="1" Background="{DynamicResource FlowBorderSubtle}" Margin="0,2,0,10" />
+
+                                    <TextBlock Text="Kwota końcowa zamówienia (brutto z VAT)" Style="{StaticResource FieldLabel}" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Grid.Column="0"
+                                                 Style="{StaticResource FlowNumericInput}"
+                                                 controls:InputHelper.Unit="zł"
+                                                 Text="{Binding TargetGrossTotal, Converter={StaticResource Dec}, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:Button Grid.Column="2"
+                                                   Content="Wylicz rabat"
+                                                   Appearance="Secondary"
+                                                   Height="40"
+                                                   Command="{Binding ApplyTargetGrossTotalCommand}" />
+                                    </Grid>
+                                </StackPanel>
+
                                 <!-- ZAKŁADKA 1: Koszty (ukrywa pozycje 0 zł) -->
                                 <StackPanel Visibility="{Binding IsCostsTabActive, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="Składniki kosztu zlecenia" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />

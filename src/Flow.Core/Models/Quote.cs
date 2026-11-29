@@ -63,6 +63,10 @@ public partial class Quote : ObservableObject
     [ObservableProperty] private decimal failureRatePercent;
     /// <summary>Dodatkowy rabat na całe zlecenie (%).</summary>
     [ObservableProperty] private decimal discountPercent;
+    /// <summary>Kwotowy rabat na całe zlecenie (PLN netto).</summary>
+    [ObservableProperty] private decimal discountAmount;
+    /// <summary>Czy użyć rabatu kwotowego zamiast procentowego na całe zlecenie.</summary>
+    [ObservableProperty] private bool useOrderDiscountAmount;
     [ObservableProperty] private decimal packagingCost;
     [ObservableProperty] private decimal shippingCost;
     [ObservableProperty] private decimal minimumOrderValue;

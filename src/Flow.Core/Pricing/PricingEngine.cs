@@ -146,8 +146,10 @@ public static class PricingEngine
         var items = quote.Items.Select(i => CalculateItem(i, quote)).ToList();
 
         decimal itemsNet = items.Sum(i => i.NetTotal);
-        decimal discountPercent = Math.Clamp(quote.DiscountPercent, 0m, 100m);
-        decimal discountAmount = Round2(itemsNet * discountPercent / 100m);
+        decimal discountPercent = quote.UseOrderDiscountAmount ? 0m : Math.Clamp(quote.DiscountPercent, 0m, 100m);
+        decimal discountAmount = quote.UseOrderDiscountAmount
+            ? Round2(Math.Clamp(quote.DiscountAmount, 0m, itemsNet))
+            : Round2(itemsNet * discountPercent / 100m);
         decimal packaging = Round2(Math.Max(0, quote.PackagingCost));
         decimal shipping = Round2(Math.Max(0, quote.ShippingCost));
         decimal subtotal = itemsNet - discountAmount + packaging + shipping;

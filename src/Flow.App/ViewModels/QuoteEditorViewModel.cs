@@ -43,8 +43,10 @@ public partial class QuoteEditorViewModel : ObservableObject
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string importStatusText = "";
     [ObservableProperty] private bool isCostsTabActive = true;
+    [ObservableProperty] private bool isDiscountsTabActive;
     [ObservableProperty] private bool isNotesTabActive;
     [ObservableProperty] private bool isParamsTabActive;
+    [ObservableProperty] private decimal targetGrossTotal;
     [ObservableProperty] private bool isPrinterMissing;
     [ObservableProperty] private bool isFilamentMissing;
     [ObservableProperty] private string compatibilityWarningText = "";
@@ -321,6 +323,22 @@ public partial class QuoteEditorViewModel : ObservableObject
     private void SetAmsDryingHours8(QuoteItemAmsUsage? ams)
     {
         if (ams != null) ams.DryingHours = 8m;
+    }
+
+    [RelayCommand]
+    private void ApplyTargetGrossTotal()
+    {
+        if (TargetGrossTotal <= 0m) return;
+        decimal vatFactor = 1m + (Quote.VatRate / 100m);
+        decimal targetNet = PricingEngine.Round2(TargetGrossTotal / vatFactor);
+        decimal itemsNet = Calculation.ItemsNet;
+        decimal packaging = PricingEngine.Round2(Math.Max(0, Quote.PackagingCost));
+        decimal shipping = PricingEngine.Round2(Math.Max(0, Quote.ShippingCost));
+        decimal neededDiscount = Math.Max(0m, itemsNet + packaging + shipping - targetNet);
+
+        Quote.UseOrderDiscountAmount = true;
+        Quote.DiscountAmount = PricingEngine.Round2(Math.Min(itemsNet, neededDiscount));
+        Recalculate();
     }
 
     public void Recalculate()

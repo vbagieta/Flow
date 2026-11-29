@@ -34,6 +34,8 @@ public static class DatabaseInitializer
         TryAddColumn(ctx, "QuoteItems", "UseMultiNozzle", "INTEGER NOT NULL DEFAULT 0");
         TryAddColumn(ctx, "QuoteItems", "PrinterChamberHeatingDeltaWatts", "REAL NOT NULL DEFAULT 0");
         TryAddColumn(ctx, "QuoteItems", "IsPowerWattsManual", "INTEGER NOT NULL DEFAULT 0");
+        TryAddColumn(ctx, "Quotes", "DiscountAmount", "REAL NOT NULL DEFAULT 0");
+        TryAddColumn(ctx, "Quotes", "UseOrderDiscountAmount", "INTEGER NOT NULL DEFAULT 0");
 
         ctx.Database.ExecuteSqlRaw("""
             CREATE TABLE IF NOT EXISTS "PrinterAmsUnits" (
