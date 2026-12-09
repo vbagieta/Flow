@@ -17,6 +17,10 @@
             <conv:NonZeroVisibleConverter x:Key="VisibleIfNot" Invert="True" />
             <conv:HexColorConverter x:Key="HexColor" />
             <conv:DecimalTextConverter x:Key="Dec" />
+            <conv:ActivePillBgConverter x:Key="PillBg" />
+            <conv:ActiveTabBgConverter x:Key="TabBg" />
+            <conv:ActivePillTextConverter x:Key="PillText" />
+            <conv:AmsTypeDisplayConverter x:Key="AmsType" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -57,6 +57,28 @@ public partial class MainMobileViewModel : ObservableObject
     [ObservableProperty] private string historySearch = "";
     [ObservableProperty] private string historyStatusFilter = "Wszystkie";
 
+    // ---- Edytory modalne (Katalog) ----
+    [ObservableProperty] private Filament? editingFilament;
+    [ObservableProperty] private bool isFilamentEditorOpen;
+    [ObservableProperty] private Printer? editingPrinter;
+    [ObservableProperty] private bool isPrinterEditorOpen;
+    [ObservableProperty] private Customer? editingCustomer;
+    [ObservableProperty] private bool isCustomerEditorOpen;
+
+    public IReadOnlyList<string> MaterialOptions => Flow.Core.Materials.MaterialTypes.Names;
+    public IReadOnlyList<AmsUnitType> AmsTypeOptions => AmsUnitTypeExtensions.All;
+
+    public bool IsVat0 => Quote.VatRate == 0m;
+    public bool IsVat8 => Quote.VatRate == 8m;
+    public bool IsVat23 => Quote.VatRate == 23m;
+
+    public bool IsFilterAll => HistoryStatusFilter == "Wszystkie";
+    public bool IsFilterDraft => HistoryStatusFilter == "Szkic";
+    public bool IsFilterSent => HistoryStatusFilter == "Wysłana";
+    public bool IsFilterAccepted => HistoryStatusFilter == "Zaakceptowana";
+    public bool IsFilterRejected => HistoryStatusFilter == "Odrzucona";
+    public bool IsFilterCompleted => HistoryStatusFilter == "Zrealizowana";
+
     // ---- Ustawienia ----
     [ObservableProperty] private CompanySettings settings = new();
 
@@ -365,7 +387,68 @@ public partial class MainMobileViewModel : ObservableObject
     [RelayCommand]
     private void SetVatRate(string rate)
     {
-        if (decimal.TryParse(rate, out var v)) Quote.VatRate = v;
+        if (decimal.TryParse(rate, out var v))
+        {
+            Quote.VatRate = v;
+            OnPropertyChanged(nameof(IsVat0));
+            OnPropertyChanged(nameof(IsVat8));
+            OnPropertyChanged(nameof(IsVat23));
+        }
+    }
+
+    [RelayCommand]
+    private void ClearCustomer() => SelectedCustomer = null;
+
+    [RelayCommand]
+    private void AddFilamentUsage()
+    {
+        if (SelectedItem == null) return;
+        var u = new FilamentUsage { Grams = 25m };
+        if (Filaments.FirstOrDefault() is { } f) u.ApplyFilament(f);
+        SelectedItem.FilamentUsages.Add(u);
+        Recalculate();
+    }
+
+    [RelayCommand]
+    private void RemoveFilamentUsage(FilamentUsage? u)
+    {
+        if (SelectedItem == null || u == null) return;
+        SelectedItem.FilamentUsages.Remove(u);
+        Recalculate();
+    }
+
+    [RelayCommand]
+    private void SetExternalDryingHours(string? preset)
+    {
+        if (SelectedItem == null) return;
+        SelectedItem.DryingHours = preset switch
+        {
+            "print" => SelectedItemCalculation != null ? Math.Round(SelectedItemCalculation.TotalPrintHours, 2) : Math.Round(SelectedItem.PrintTimeMinutes / 60m, 2),
+            "4" => 4m,
+            "8" => 8m,
+            _ => SelectedItem.DryingHours
+        };
+    }
+
+    [RelayCommand]
+    private void SetAmsDryingHoursToPrint(QuoteItemAmsUsage? ams)
+    {
+        if (ams == null || SelectedItem == null) return;
+        ams.DryingHours = SelectedItemCalculation != null
+            ? Math.Round(SelectedItemCalculation.TotalPrintHours, 2)
+            : Math.Round(SelectedItem.PrintTimeMinutes / 60m, 2);
+    }
+
+    [RelayCommand]
+    private void SetAmsDryingHours4(QuoteItemAmsUsage? ams)
+    {
+        if (ams != null) ams.DryingHours = 4m;
+    }
+
+    [RelayCommand]
+    private void SetAmsDryingHours8(QuoteItemAmsUsage? ams)
+    {
+        if (ams != null) ams.DryingHours = 8m;
     }
 
     [RelayCommand]
@@ -444,6 +527,130 @@ public partial class MainMobileViewModel : ObservableObject
     // =========================================================================
 
     [RelayCommand]
+    private void OpenFabAction()
+    {
+        if (CatalogSubTabIndex == 0) OpenNewFilament();
+        else if (CatalogSubTabIndex == 1) OpenNewPrinter();
+        else OpenNewCustomer();
+    }
+
+    [RelayCommand]
+    private void OpenNewFilament()
+    {
+        EditingFilament = new Filament { Manufacturer = "Bambu Lab", MaterialType = "PLA", ColorName = "Czarny", ColorHex = "#000000", SpoolPrice = 89.99m, SpoolWeightGrams = 1000m, Density = 1.26m, Diameter = 1.75m };
+        IsFilamentEditorOpen = true;
+    }
+
+    [RelayCommand]
+    private void EditFilament(Filament? f)
+    {
+        if (f == null) return;
+        EditingFilament = new Filament
+        {
+            Id = f.Id, Manufacturer = f.Manufacturer, Series = f.Series, MaterialType = f.MaterialType,
+            ColorName = f.ColorName, ColorHex = f.ColorHex, SpoolPrice = f.SpoolPrice,
+            SpoolWeightGrams = f.SpoolWeightGrams, Density = f.Density, Diameter = f.Diameter, Notes = f.Notes
+        };
+        IsFilamentEditorOpen = true;
+    }
+
+    [RelayCommand]
+    private async Task SaveEditingFilamentAsync()
+    {
+        if (EditingFilament == null) return;
+        await Data.SaveFilamentAsync(EditingFilament);
+        IsFilamentEditorOpen = false;
+        await ReloadAllAsync();
+        Notify("Zapisano filament.");
+    }
+
+    [RelayCommand] private void CloseFilamentEditor() => IsFilamentEditorOpen = false;
+
+    [RelayCommand]
+    private void OpenNewPrinter()
+    {
+        EditingPrinter = new Printer { Manufacturer = "Bambu Lab", Model = "Nowa drukarka", PurchasePrice = 3000m, LifetimeHours = 5000m, MaintenanceCostPerHour = 0.50m, DefaultPowerWatts = 120m, IsEnclosed = true };
+        IsPrinterEditorOpen = true;
+    }
+
+    [RelayCommand]
+    private void EditPrinter(Printer? p)
+    {
+        if (p == null) return;
+        EditingPrinter = new Printer
+        {
+            Id = p.Id, Manufacturer = p.Manufacturer, Model = p.Model, PurchasePrice = p.PurchasePrice,
+            ResidualValue = p.ResidualValue, LifetimeHours = p.LifetimeHours, MaintenanceCostPerHour = p.MaintenanceCostPerHour,
+            IsEnclosed = p.IsEnclosed, HasHeatedChamber = p.HasHeatedChamber, MaxChamberTemperature = p.MaxChamberTemperature,
+            ChamberHeatingDeltaWatts = p.ChamberHeatingDeltaWatts, BuildVolumeX = p.BuildVolumeX, BuildVolumeY = p.BuildVolumeY,
+            BuildVolumeZ = p.BuildVolumeZ, MaxNozzleTemperature = p.MaxNozzleTemperature, MaxFilaments = p.MaxFilaments,
+            DefaultPowerWatts = p.DefaultPowerWatts, MultiNozzleEnabled = p.MultiNozzleEnabled,
+            MultiNozzlePowerWatts = p.MultiNozzlePowerWatts, Notes = p.Notes,
+            PowerProfiles = new ObservableCollection<PrinterPowerProfile>(p.PowerProfiles.Select(x => new PrinterPowerProfile { Id = x.Id, PrinterId = x.PrinterId, MaterialType = x.MaterialType, AveragePowerWatts = x.AveragePowerWatts })),
+            AmsUnits = new ObservableCollection<PrinterAmsUnit>(p.AmsUnits.Select(x => new PrinterAmsUnit { Id = x.Id, PrinterId = x.PrinterId, UnitType = x.UnitType, FeedPowerWatts = x.FeedPowerWatts, DryingPowerWatts = x.DryingPowerWatts }))
+        };
+        IsPrinterEditorOpen = true;
+    }
+
+    [RelayCommand]
+    private void AddEditingAmsUnit()
+    {
+        if (EditingPrinter == null) return;
+        EditingPrinter.AmsUnits.Add(new PrinterAmsUnit { PrinterId = EditingPrinter.Id, UnitType = AmsUnitType.Ams2Pro, FeedPowerWatts = 12m, DryingPowerWatts = 80m });
+    }
+
+    [RelayCommand]
+    private void RemoveEditingAmsUnit(PrinterAmsUnit? u)
+    {
+        if (EditingPrinter == null || u == null) return;
+        EditingPrinter.AmsUnits.Remove(u);
+    }
+
+    [RelayCommand]
+    private async Task SaveEditingPrinterAsync()
+    {
+        if (EditingPrinter == null) return;
+        await Data.SavePrinterAsync(EditingPrinter);
+        IsPrinterEditorOpen = false;
+        await ReloadAllAsync();
+        Notify("Zapisano drukarkę.");
+    }
+
+    [RelayCommand] private void ClosePrinterEditor() => IsPrinterEditorOpen = false;
+
+    [RelayCommand]
+    private void OpenNewCustomer()
+    {
+        EditingCustomer = new Customer { Name = "", IsCompany = true };
+        IsCustomerEditorOpen = true;
+    }
+
+    [RelayCommand]
+    private void EditCustomer(Customer? c)
+    {
+        if (c == null) return;
+        EditingCustomer = new Customer
+        {
+            Id = c.Id, Name = c.Name, IsCompany = c.IsCompany, ContactPerson = c.ContactPerson,
+            Nip = c.Nip, Street = c.Street, PostalCode = c.PostalCode, City = c.City,
+            Email = c.Email, Phone = c.Phone, Notes = c.Notes
+        };
+        IsCustomerEditorOpen = true;
+    }
+
+    [RelayCommand]
+    private async Task SaveEditingCustomerAsync()
+    {
+        if (EditingCustomer == null) return;
+        await Data.SaveCustomerAsync(EditingCustomer);
+        IsCustomerEditorOpen = false;
+        await ReloadAllAsync();
+        Notify("Zapisano klienta.");
+    }
+
+    [RelayCommand] private void CloseCustomerEditor() => IsCustomerEditorOpen = false;
+
+    [RelayCommand]
     private async Task AddAllBambuPresetsAsync()
     {
         int added = 0;
@@ -492,7 +699,16 @@ public partial class MainMobileViewModel : ObservableObject
     // =========================================================================
 
     partial void OnHistorySearchChanged(string value) => ApplyHistoryFilter();
-    partial void OnHistoryStatusFilterChanged(string value) => ApplyHistoryFilter();
+    partial void OnHistoryStatusFilterChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsFilterAll));
+        OnPropertyChanged(nameof(IsFilterDraft));
+        OnPropertyChanged(nameof(IsFilterSent));
+        OnPropertyChanged(nameof(IsFilterAccepted));
+        OnPropertyChanged(nameof(IsFilterRejected));
+        OnPropertyChanged(nameof(IsFilterCompleted));
+        ApplyHistoryFilter();
+    }
 
     [RelayCommand]
     private void SetHistoryFilter(string status) => HistoryStatusFilter = status;
