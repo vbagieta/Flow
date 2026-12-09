@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Flow.Mobile.ViewModels"
+             x:Class="Flow.Mobile.Views.MainShellPage"
+             BackgroundColor="{StaticResource FlowBg}">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- GÓRNY NAGŁÓWEK TECHNICZNY (FLOW // AKTYWNY WIDOK) -->
+        <Grid Grid.Row="0" Padding="18,14,18,10" ColumnDefinitions="*,Auto">
+            <VerticalStackLayout Spacing="2">
+                <Label Text="FLOW" FontFamily="monospace" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource FlowTextPrimary}" />
+                <Label Text="{Binding HeaderSubtitle}" FontFamily="monospace" FontSize="11" TextColor="{StaticResource FlowTextMuted}" />
+            </VerticalStackLayout>
+            <Label Grid.Column="1" Text="{Binding StatusMessage}"
+                   FontSize="11" TextColor="{StaticResource FlowPositive}"
+                   VerticalOptions="Center" HorizontalTextAlignment="End" MaxLines="2" WidthRequest="160" />
+        </Grid>
+
+        <!-- ZAWARTOŚĆ ZAKŁADEK -->
+        <Grid Grid.Row="1">
+
+            <!-- ==================== 1. KALKULATOR ==================== -->
+            <Grid IsVisible="{Binding IsCalculatorTab}" RowDefinitions="*,Auto">
+                <ScrollView Grid.Row="0" Padding="16,4,16,16">
+                    <VerticalStackLayout Spacing="12">
+
+                        <!-- Karta 01: Dane wyceny i pozycje -->
+                        <Border Style="{StaticResource FlowCard}">
+                            <VerticalStackLayout Spacing="10">
+                                <HorizontalStackLayout Spacing="10">
+                                    <Border Style="{StaticResource StepPill}"><Label Text="01" Style="{StaticResource StepPillText}" /></Border>
+                                    <Label Text="WYCENA I POZYCJE" Style="{StaticResource SectionHeader}" />
+                                </HorizontalStackLayout>
+
+                                <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,Auto">
+                                    <VerticalStackLayout Grid.Column="0">
+                                        <Label Text="NUMER WYCENY" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource FlowInputBox}">
+                                            <Entry Style="{StaticResource FlowEntry}" FontFamily="monospace" Text="{Binding QuoteNumberText}" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="2">
+                                        <Label Text="NAZWA ZLECENIA" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource FlowInputBox}">
+                                            <Entry Style="{StaticResource FlowEntry}" Placeholder="Tytuł" Text="{Binding Quote.Title}" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                </Grid>
+
+                                <HorizontalStackLayout Spacing="8">
+                                    <Button Text="+ Pozycja" Style="{StaticResource PrimaryButton}" Command="{Binding AddManualItemCommand}" />
+                                    <Button Text="Importuj plik" Style="{StaticResource SecondaryButton}" Command="{Binding ImportPrintFileCommand}" />
+                                    <Button Text="Nowa" Style="{StaticResource SecondaryButton}" Command="{Binding CreateNewQuoteCommand}" />
+                                </HorizontalStackLayout>
+
+                                <CollectionView ItemsSource="{Binding Quote.Items}"
+                                                SelectedItem="{Binding SelectedItem}"
+                                                SelectionMode="Single"
+                                                HeightRequest="72"
+                                                IsVisible="{Binding Quote.Items.Count, Converter={StaticResource VisibleIf}}">
+                                    <CollectionView.ItemsLayout>
+                                        <LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" />
+                                    </CollectionView.ItemsLayout>
+                                    <CollectionView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource FlowInputBox}" WidthRequest="150" Padding="10,8">
+                                                <VerticalStackLayout Spacing="2">
+                                                    <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                                                    <Label Text="{Binding CachedNetTotal, Converter={StaticResource Money}}" FontFamily="monospace" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" />
+                                                </VerticalStackLayout>
+                                            </Border>
+                                        </DataTemplate>
+                                    </CollectionView.ItemTemplate>
+                                </CollectionView>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Karta 02: Parametry wybranej pozycji -->
+                        <Border Style="{StaticResource FlowCard}" IsVisible="{Binding SelectedItem, Converter={StaticResource VisibleIf}}">
+                            <VerticalStackLayout Spacing="10">
+                                <HorizontalStackLayout Spacing="10">
+                                    <Border Style="{StaticResource StepPill}"><Label Text="02" Style="{StaticResource StepPillText}" /></Border>
+                                    <Label Text="PARAMETRY POZYCJI" Style="{StaticResource SectionHeader}" />
+                                </HorizontalStackLayout>
+
+                                <VerticalStackLayout>
+                                    <Label Text="NAZWA POZYCJI" Style="{StaticResource FieldLabel}" />
+                                    <Border Style="{StaticResource FlowInputBox}">
+                                        <Entry Style="{StaticResource FlowEntry}" Text="{Binding SelectedItem.Name}" />
+                                    </Border>
+                                </VerticalStackLayout>
+
+                                <Grid ColumnDefinitions="*,10,*">
+                                    <VerticalStackLayout Grid.Column="0">
+                                        <Label Text="ILOŚĆ (SZT.)" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource FlowInputBox}">
+                                            <Entry Style="{StaticResource FlowEntry}" Keyboard="Numeric" Text="{Binding SelectedItem.Quantity}" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="2">
+                                        <Label Text="CZAS (MIN)" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource FlowInputBox}">
+                                            <Entry Style="{StaticResource FlowEntry}" Keyboard="Numeric" Text="{Binding SelectedItem.PrintTimeMinutes, Converter={StaticResource Dec}}" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                </Grid>
+
+                                <VerticalStackLayout>
+                                    <Label Text="DRUKARKA" Style="{StaticResource FieldLabel}" />
+                                    <Border Style="{StaticResource FlowInputBox}">
+                                        <Picker ItemsSource="{Binding Printers}"
+                                                SelectedItem="{Binding SelectedItemPrinter}"
+                                                ItemDisplayBinding="{Binding DisplayName}"
+                                                TextColor="{StaticResource FlowTextPrimary}" />
+                                    </Border>
+                                </VerticalStackLayout>
+
+                                <Grid ColumnDefinitions="*,10,*">
+                                    <VerticalStackLayout Grid.Column="0">
+                                        <Label Text="PRZYGOTOWANIE (MIN)" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource FlowInputBox}">
+                                            <Entry Style="{StaticResource FlowEntry}" Keyboard="Numeric" Text="{Binding SelectedItem.PrepMinutes, Converter={StaticResource Dec}}" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="2">
+                                        <Label Text="OBRÓBKA / SZT. (MIN)" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource FlowInputBox}">
+                                            <Entry Style="{StaticResource FlowEntry}" Keyboard="Numeric" Text="{Binding SelectedItem.PostProcessMinutesPerPiece, Converter={StaticResource Dec}}" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                </Grid>
+
+                                <Button Text="Usuń pozycję" Style="{StaticResource DangerButton}" Command="{Binding RemoveSelectedItemCommand}" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Karta 03: VAT i Rabaty -->
+                        <Border Style="{StaticResource FlowCard}">
+                            <VerticalStackLayout Spacing="10">
+                                <HorizontalStackLayout Spacing="10">
+                                    <Border Style="{StaticResource StepPill}"><Label Text="03" Style="{StaticResource StepPillText}" /></Border>
+                                    <Label Text="VAT I RABATY" Style="{StaticResource SectionHeader}" />
+                                </HorizontalStackLayout>
+
+                                <Label Text="STAWKA VAT" Style="{StaticResource FieldLabel}" />
+                                <HorizontalStackLayout Spacing="8">
+                                    <Button Text="0%" Style="{StaticResource SecondaryButton}" Command="{Binding SetVatRateCommand}" CommandParameter="0" />
+                                    <Button Text="8%" Style="{StaticResource SecondaryButton}" Command="{Binding SetVatRateCommand}" CommandParameter="8" />
+                                    <Button Text="23%" Style="{StaticResource PrimaryButton}" Command="{Binding SetVatRateCommand}" CommandParameter="23" />
+                                </HorizontalStackLayout>
+
+                                <Grid ColumnDefinitions="*,8,Auto">
+                                    <VerticalStackLayout Grid.Column="0">
+                                        <Label Text="DOCELOWA KWOTA BRUTTO (ZŁ)" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource FlowInputBox}">
+                                            <Entry Style="{StaticResource FlowEntry}" Keyboard="Numeric" Text="{Binding TargetGrossTotal, Converter={StaticResource Dec}}" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2" Text="Wylicz rabat" Style="{StaticResource SecondaryButton}"
+                                            VerticalOptions="End" Command="{Binding ApplyTargetGrossTotalCommand}" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Karta 04: Podsumowanie finansowe -->
+                        <Border Style="{StaticResource FlowCard}">
+                            <VerticalStackLayout Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="CENA KOŃCOWA BRUTTO" FontFamily="monospace" FontSize="11" TextColor="{StaticResource FlowTextSecondary}" />
+                                    <Border Grid.Column="1" BackgroundColor="{StaticResource FlowSurfaceElevated}" StrokeShape="RoundRectangle 8" Padding="8,2">
+                                        <Label Text="{Binding Calculation.TotalPieces, StringFormat='PARTIA: {0} SZT.'}" FontFamily="monospace" FontSize="10" TextColor="{StaticResource FlowTextSecondary}" />
+                                    </Border>
+                                </Grid>
+
+                                <Label Text="{Binding Calculation.TotalGross, Converter={StaticResource Money}}"
+                                       FontFamily="monospace" FontSize="28" FontAttributes="Bold" TextColor="{StaticResource FlowTextPrimary}" />
+                                <Label Text="{Binding Calculation.TotalNet, Converter={StaticResource Money}, StringFormat='Netto: {0}'}"
+                                       FontFamily="monospace" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" Margin="0,0,0,8" />
+
+                                <BoxView HeightRequest="1" Color="{StaticResource FlowBorder}" Margin="0,4" />
+
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Calculation.TotalMaterialCost, Converter={StaticResource VisibleIf}}">
+                                    <Label Text="Materiał" TextColor="{StaticResource FlowTextSecondary}" FontSize="13" />
+                                    <Label Grid.Column="1" Text="{Binding Calculation.TotalMaterialCost, Converter={StaticResource Money}}" FontFamily="monospace" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Calculation.TotalMachineCost, Converter={StaticResource VisibleIf}}">
+                                    <Label Text="Maszyna (prąd, amort., serwis)" TextColor="{StaticResource FlowTextSecondary}" FontSize="13" />
+                                    <Label Grid.Column="1" Text="{Binding Calculation.TotalMachineCost, Converter={StaticResource Money}}" FontFamily="monospace" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Calculation.TotalLaborCost, Converter={StaticResource VisibleIf}}">
+                                    <Label Text="Przygotowanie i obróbka" TextColor="{StaticResource FlowTextSecondary}" FontSize="13" />
+                                    <Label Grid.Column="1" Text="{Binding Calculation.TotalLaborCost, Converter={StaticResource Money}}" FontFamily="monospace" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Calculation.TotalFailureCost, Converter={StaticResource VisibleIf}}">
+                                    <Label Text="Ryzyko technologiczne" TextColor="{StaticResource FlowTextSecondary}" FontSize="13" />
+                                    <Label Grid.Column="1" Text="{Binding Calculation.TotalFailureCost, Converter={StaticResource Money}}" FontFamily="monospace" />
+                                </Grid>
+
+                                <BoxView HeightRequest="1" Color="{StaticResource FlowBorder}" Margin="0,4" />
+
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="Koszt własny" FontAttributes="Bold" />
+                                    <Label Grid.Column="1" Text="{Binding Calculation.TotalCost, Converter={StaticResource Money}}" FontFamily="monospace" FontAttributes="Bold" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="Zysk netto" FontAttributes="Bold" TextColor="{StaticResource FlowPositive}" />
+                                    <Label Grid.Column="1" Text="{Binding Calculation.Profit, Converter={StaticResource Money}}" FontFamily="monospace" FontAttributes="Bold" TextColor="{StaticResource FlowPositive}" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Calculation.VatAmount, Converter={StaticResource VisibleIf}}">
+                                    <Label Text="Podatek VAT" TextColor="{StaticResource FlowTextSecondary}" />
+                                    <Label Grid.Column="1" Text="{Binding Calculation.VatAmount, Converter={StaticResource Money}}" FontFamily="monospace" TextColor="{StaticResource FlowTextSecondary}" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+                </ScrollView>
+
+                <!-- Przypięty dolny pasek akcji kalkulatora (RAZEM BRUTTO + PDF + Zapisz) -->
+                <Border Grid.Row="1" Margin="16,0,16,8" Style="{StaticResource FlowCard}" Padding="14,10">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <VerticalStackLayout VerticalOptions="Center">
+                            <Label Text="RAZEM BRUTTO" FontFamily="monospace" FontSize="10" TextColor="{StaticResource FlowTextMuted}" />
+                            <Label Text="{Binding Calculation.TotalGross, Converter={StaticResource Money}}"
+                                   FontFamily="monospace" FontSize="16" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1" Text="PDF" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding ExportPdfCommand}" CommandParameter="client" />
+                        <Button Grid.Column="2" Text="Zapisz" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding SaveQuoteCommand}" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ==================== 2. KATALOG (FILAMENTY / DRUKARKI / KLIENCI) ==================== -->
+            <Grid IsVisible="{Binding IsCatalogTab}" RowDefinitions="Auto,*" Padding="16,4,16,10" RowSpacing="12">
+                <!-- Segmentowy przełącznik -->
+                <Border Grid.Row="0" BackgroundColor="{StaticResource FlowSurface}" Stroke="{StaticResource FlowBorder}" StrokeShape="RoundRectangle 22" Padding="4">
+                    <Grid ColumnDefinitions="*,*,*">
+                        <Button Grid.Column="0" Text="FILAMENTY" FontFamily="monospace" FontSize="11" CornerRadius="18" HeightRequest="38"
+                                Command="{Binding SelectCatalogSubTabCommand}" CommandParameter="0"
+                                BackgroundColor="{StaticResource FlowSurfaceElevated}" TextColor="{StaticResource FlowTextPrimary}" />
+                        <Button Grid.Column="1" Text="DRUKARKI" FontFamily="monospace" FontSize="11" CornerRadius="18" HeightRequest="38"
+                                Command="{Binding SelectCatalogSubTabCommand}" CommandParameter="1"
+                                BackgroundColor="{StaticResource FlowSurfaceElevated}" TextColor="{StaticResource FlowTextPrimary}" />
+                        <Button Grid.Column="2" Text="KLIENCI" FontFamily="monospace" FontSize="11" CornerRadius="18" HeightRequest="38"
+                                Command="{Binding SelectCatalogSubTabCommand}" CommandParameter="2"
+                                BackgroundColor="{StaticResource FlowSurfaceElevated}" TextColor="{StaticResource FlowTextPrimary}" />
+                    </Grid>
+                </Border>
+
+                <!-- Filamenty -->
+                <CollectionView Grid.Row="1" ItemsSource="{Binding Filaments}" IsVisible="{Binding IsFilamentsSubTab}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource FlowCard}" Margin="0,0,0,10">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <BoxView WidthRequest="22" HeightRequest="22" CornerRadius="11" VerticalOptions="Center"
+                                             Color="{Binding ColorHex, Converter={StaticResource HexColor}}" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                        <Label Text="{Binding DisplayName}" FontAttributes="Bold" FontSize="14" />
+                                        <Label Text="{Binding PricePerKg, Converter={StaticResource Money}, StringFormat='{0}/kg'}"
+                                               FontFamily="monospace" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2" Text="Usuń" Style="{StaticResource DangerButton}" HeightRequest="34"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainMobileViewModel}}, Path=DeleteFilamentCommand}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <!-- Drukarki -->
+                <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="10" IsVisible="{Binding IsPrintersSubTab}">
+                    <Button Grid.Row="0" Text="+ Dodaj presety Bambu Lab (14)" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding AddAllBambuPresetsCommand}" />
+                    <CollectionView Grid.Row="1" ItemsSource="{Binding Printers}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource FlowCard}" Margin="0,0,0,10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding DisplayName}" FontAttributes="Bold" FontSize="14" />
+                                            <Label Text="{Binding DefaultPowerWatts, StringFormat='PLA: {0:0} W'}"
+                                                   FontFamily="monospace" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" />
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="1" Text="Usuń" Style="{StaticResource DangerButton}" HeightRequest="34"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainMobileViewModel}}, Path=DeletePrinterCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Grid>
+
+                <!-- Klienci -->
+                <CollectionView Grid.Row="1" ItemsSource="{Binding Customers}" IsVisible="{Binding IsCustomersSubTab}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource FlowCard}" Margin="0,0,0,10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="14" />
+                                        <Label Text="{Binding Email}" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="1" Text="Usuń" Style="{StaticResource DangerButton}" HeightRequest="34"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainMobileViewModel}}, Path=DeleteCustomerCommand}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+
+            <!-- ==================== 3. HISTORIA ==================== -->
+            <Grid IsVisible="{Binding IsHistoryTab}" RowDefinitions="Auto,Auto,*" Padding="16,4,16,10" RowSpacing="10">
+                <Border Grid.Row="0" Style="{StaticResource FlowInputBox}">
+                    <Entry Style="{StaticResource FlowEntry}" Placeholder="Szukaj po numerze, nazwie lub kliencie..." Text="{Binding HistorySearch}" />
+                </Border>
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                    <Label Text="{Binding FilteredQuotes.Count, StringFormat='ZAPISANE WYCENY ({0})'}"
+                           FontFamily="monospace" FontSize="11" TextColor="{StaticResource FlowTextSecondary}" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Wyczyść wszystkie" Style="{StaticResource DangerButton}" HeightRequest="34"
+                            Command="{Binding ClearAllQuotesCommand}" />
+                </Grid>
+                <CollectionView Grid.Row="2" ItemsSource="{Binding FilteredQuotes}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource FlowCard}" Margin="0,0,0,10">
+                                <VerticalStackLayout Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Text="{Binding Number}" FontFamily="monospace" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" />
+                                        <Border Grid.Column="1" BackgroundColor="{StaticResource FlowSurfaceElevated}" StrokeShape="RoundRectangle 8" Padding="8,2">
+                                            <Label Text="{Binding Status, Converter={StaticResource StatusPolish}}" FontFamily="monospace" FontSize="10" />
+                                        </Border>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="15" LineBreakMode="TailTruncation" />
+                                        <Label Grid.Column="1" Text="{Binding TotalGross, Converter={StaticResource Money}}" FontFamily="monospace" FontSize="16" FontAttributes="Bold" />
+                                    </Grid>
+                                    <HorizontalStackLayout Spacing="8" Margin="0,4,0,0">
+                                        <Button Text="Otwórz" Style="{StaticResource PrimaryButton}" HeightRequest="34"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainMobileViewModel}}, Path=OpenQuoteCommand}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Text="Usuń" Style="{StaticResource DangerButton}" HeightRequest="34"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainMobileViewModel}}, Path=DeleteQuoteCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+
+            <!-- ==================== 4. USTAWIENIA ==================== -->
+            <ScrollView IsVisible="{Binding IsSettingsTab}" Padding="16,4,16,16">
+                <VerticalStackLayout Spacing="12">
+                    <Border Style="{StaticResource FlowCard}">
+                        <VerticalStackLayout Spacing="10">
+                            <HorizontalStackLayout Spacing="10">
+                                <Border Style="{StaticResource StepPill}"><Label Text="01" Style="{StaticResource StepPillText}" /></Border>
+                                <Label Text="DOMYŚLNE STAWKI KALKULATORA" Style="{StaticResource SectionHeader}" />
+                            </HorizontalStackLayout>
+                            <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,10,Auto">
+                                <VerticalStackLayout Grid.Row="0" Grid.Column="0">
+                                    <Label Text="CENA ENERGII (ZŁ/KWH)" Style="{StaticResource FieldLabel}" />
+                                    <Border Style="{StaticResource FlowInputBox}">
+                                        <Entry Style="{StaticResource FlowEntry}" Keyboard="Numeric" Text="{Binding Settings.ElectricityPricePerKwh, Converter={StaticResource Dec}}" />
+                                    </Border>
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Row="0" Grid.Column="2">
+                                    <Label Text="ROBOCIZNA (ZŁ/H)" Style="{StaticResource FieldLabel}" />
+                                    <Border Style="{StaticResource FlowInputBox}">
+                                        <Entry Style="{StaticResource FlowEntry}" Keyboard="Numeric" Text="{Binding Settings.LaborRatePerHour, Converter={StaticResource Dec}}" />
+                                    </Border>
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Row="2" Grid.Column="0">
+                                    <Label Text="DOMYŚLNA MARŻA (%)" Style="{StaticResource FieldLabel}" />
+                                    <Border Style="{StaticResource FlowInputBox}">
+                                        <Entry Style="{StaticResource FlowEntry}" Keyboard="Numeric" Text="{Binding Settings.DefaultMarginPercent, Converter={StaticResource Dec}}" />
+                                    </Border>
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Row="2" Grid.Column="2">
+                                    <Label Text="BUFOR RYZYKA (%)" Style="{StaticResource FieldLabel}" />
+                                    <Border Style="{StaticResource FlowInputBox}">
+                                        <Entry Style="{StaticResource FlowEntry}" Keyboard="Numeric" Text="{Binding Settings.FailureRatePercent, Converter={StaticResource Dec}}" />
+                                    </Border>
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Button Text="Zapisz ustawienia" Style="{StaticResource PrimaryButton}" Command="{Binding SaveSettingsCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource FlowCard}">
+                        <VerticalStackLayout Spacing="10">
+                            <HorizontalStackLayout Spacing="10">
+                                <Border Style="{StaticResource StepPill}"><Label Text="02" Style="{StaticResource StepPillText}" /></Border>
+                                <Label Text="KOPIE ZAPASOWE I DANE" Style="{StaticResource SectionHeader}" />
+                            </HorizontalStackLayout>
+                            <Button Text="Eksportuj kopię (.flowbackup)" Style="{StaticResource SecondaryButton}" Command="{Binding ExportBackupCommand}" />
+                            <Button Text="Wyczyść dane aplikacji" Style="{StaticResource DangerButton}" Command="{Binding ClearAllDataCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
+
+        <!-- PŁYWAJĄCY DOLNY PASEK NAWIGACJI (PILL BAR) -->
+        <Border Grid.Row="2" Margin="16,4,16,14"
+                BackgroundColor="{StaticResource FlowSurface}"
+                Stroke="{StaticResource FlowBorder}"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 28"
+                Padding="6">
+            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
+                <Button Grid.Column="0" Text="Kalkulator" FontSize="11" CornerRadius="22" HeightRequest="44"
+                        Command="{Binding SelectTabCommand}" CommandParameter="0"
+                        BackgroundColor="{StaticResource FlowSurfaceElevated}" TextColor="{StaticResource FlowTextPrimary}" />
+                <Button Grid.Column="1" Text="Katalog" FontSize="11" CornerRadius="22" HeightRequest="44"
+                        Command="{Binding SelectTabCommand}" CommandParameter="1"
+                        BackgroundColor="{StaticResource FlowSurfaceElevated}" TextColor="{StaticResource FlowTextPrimary}" />
+                <Button Grid.Column="2" Text="Historia" FontSize="11" CornerRadius="22" HeightRequest="44"
+                        Command="{Binding SelectTabCommand}" CommandParameter="2"
+                        BackgroundColor="{StaticResource FlowSurfaceElevated}" TextColor="{StaticResource FlowTextPrimary}" />
+                <Button Grid.Column="3" Text="Ustawienia" FontSize="11" CornerRadius="22" HeightRequest="44"
+                        Command="{Binding SelectTabCommand}" CommandParameter="3"
+                        BackgroundColor="{StaticResource FlowSurfaceElevated}" TextColor="{StaticResource FlowTextPrimary}" />
+            </Grid>
+        </Border>
+
+    </Grid>
+</ContentPage>

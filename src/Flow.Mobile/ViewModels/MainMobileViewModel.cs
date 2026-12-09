@@ -1,0 +1,589 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Flow.Core.Import;
+using Flow.Core.Models;
+using Flow.Core.Presets;
+using Flow.Core.Pricing;
+using Flow.Infrastructure;
+using Flow.Infrastructure.Backup;
+using Flow.Infrastructure.Data;
+using Flow.Infrastructure.Pdf;
+using Microsoft.EntityFrameworkCore;
+
+namespace Flow.Mobile.ViewModels;
+
+public partial class MainMobileViewModel : ObservableObject
+{
+    public DataService Data { get; } = new();
+    public PdfService Pdf { get; } = new();
+    public BackupService Backup { get; } = new();
+
+    // ---- Nawigacja dolna (0=Kalkulator, 1=Katalog, 2=Historia, 3=Ustawienia) ----
+    [ObservableProperty] private int activeTabIndex;
+    [ObservableProperty] private string headerSubtitle = "// KALKULATOR WYCEN";
+
+    public bool IsCalculatorTab => ActiveTabIndex == 0;
+    public bool IsCatalogTab => ActiveTabIndex == 1;
+    public bool IsHistoryTab => ActiveTabIndex == 2;
+    public bool IsSettingsTab => ActiveTabIndex == 3;
+
+    // ---- Katalog (0=Filamenty, 1=Drukarki, 2=Klienci) ----
+    [ObservableProperty] private int catalogSubTabIndex;
+    public bool IsFilamentsSubTab => CatalogSubTabIndex == 0;
+    public bool IsPrintersSubTab => CatalogSubTabIndex == 1;
+    public bool IsCustomersSubTab => CatalogSubTabIndex == 2;
+
+    public ObservableCollection<Filament> Filaments { get; } = [];
+    public ObservableCollection<Printer> Printers { get; } = [];
+    public ObservableCollection<Customer> Customers { get; } = [];
+    public ObservableCollection<Quote> Quotes { get; } = [];
+    public ObservableCollection<Quote> FilteredQuotes { get; } = [];
+
+    // ---- Kalkulator ----
+    [ObservableProperty] private Quote quote = new();
+    [ObservableProperty] private string quoteNumberText = "";
+    [ObservableProperty] private QuoteItem? selectedItem;
+    [ObservableProperty] private Printer? selectedItemPrinter;
+    [ObservableProperty] private Customer? selectedCustomer;
+    [ObservableProperty] private QuoteCalculation calculation = new();
+    [ObservableProperty] private ItemCalculation? selectedItemCalculation;
+    [ObservableProperty] private decimal targetGrossTotal;
+    [ObservableProperty] private string statusMessage = "";
+
+    // ---- Historia (filtry) ----
+    [ObservableProperty] private string historySearch = "";
+    [ObservableProperty] private string historyStatusFilter = "Wszystkie";
+
+    // ---- Ustawienia ----
+    [ObservableProperty] private CompanySettings settings = new();
+
+    private bool _suppressRecalc;
+
+    public IReadOnlyList<QuoteStatus> StatusOptions => QuoteStatusExtensions.All;
+    public IReadOnlyList<decimal> VatOptions { get; } = [0m, 8m, 23m];
+    public IReadOnlyList<string> HistoryFilterOptions { get; } = ["Wszystkie", "Szkic", "Wysłana", "Zaakceptowana", "Odrzucona", "Zrealizowana"];
+
+    public async Task InitializeAsync()
+    {
+        await ReloadAllAsync();
+        await CreateNewQuoteAsync();
+    }
+
+    public async Task ReloadAllAsync()
+    {
+        Settings = await Data.GetSettingsAsync();
+
+        var fils = await Data.GetFilamentsAsync();
+        Filaments.Clear();
+        foreach (var f in fils) Filaments.Add(f);
+
+        var prs = await Data.GetPrintersAsync();
+        Printers.Clear();
+        foreach (var p in prs) Printers.Add(p);
+
+        var custs = await Data.GetCustomersAsync();
+        Customers.Clear();
+        foreach (var c in custs) Customers.Add(c);
+
+        var qs = await Data.GetQuotesAsync();
+        Quotes.Clear();
+        foreach (var q in qs) Quotes.Add(q);
+        ApplyHistoryFilter();
+    }
+
+    partial void OnActiveTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsCalculatorTab));
+        OnPropertyChanged(nameof(IsCatalogTab));
+        OnPropertyChanged(nameof(IsHistoryTab));
+        OnPropertyChanged(nameof(IsSettingsTab));
+        HeaderSubtitle = value switch
+        {
+            0 => "// KALKULATOR WYCEN",
+            1 => "// FILAMENTY, DRUKARKI I KLIENCI",
+            2 => "// ARCHIWUM WYCEN",
+            3 => "// KONFIGURACJA",
+            _ => "// FLOW"
+        };
+    }
+
+    partial void OnCatalogSubTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsFilamentsSubTab));
+        OnPropertyChanged(nameof(IsPrintersSubTab));
+        OnPropertyChanged(nameof(IsCustomersSubTab));
+    }
+
+    [RelayCommand] private void SelectTab(string index) => ActiveTabIndex = int.TryParse(index, out var i) ? i : 0;
+    [RelayCommand] private void SelectCatalogSubTab(string index) => CatalogSubTabIndex = int.TryParse(index, out var i) ? i : 0;
+
+    // =========================================================================
+    // KALKULATOR
+    // =========================================================================
+
+    [RelayCommand]
+    public async Task CreateNewQuoteAsync()
+    {
+        Settings = await Data.GetSettingsAsync();
+        var q = DataService.NewQuote(Settings);
+        LoadQuoteInstance(q);
+        QuoteNumberText = await Data.PeekNextNumberAsync(q.CreatedAt);
+    }
+
+    public void LoadQuoteInstance(Quote q)
+    {
+        DetachQuoteHandlers(Quote);
+        _suppressRecalc = true;
+        Quote = q;
+        AttachQuoteHandlers(Quote);
+        SelectedCustomer = q.CustomerId != null ? Customers.FirstOrDefault(c => c.Id == q.CustomerId) : null;
+        QuoteNumberText = q.Sequence > 0 ? q.Number : "";
+        SelectedItem = q.Items.FirstOrDefault();
+        SyncSelectedPrinterFromItem();
+        _suppressRecalc = false;
+        Recalculate();
+    }
+
+    private void AttachQuoteHandlers(Quote q)
+    {
+        q.PropertyChanged += OnQuotePropertyChanged;
+        q.Items.CollectionChanged += OnItemsCollectionChanged;
+        foreach (var item in q.Items) AttachItemHandlers(item);
+    }
+
+    private void DetachQuoteHandlers(Quote q)
+    {
+        q.PropertyChanged -= OnQuotePropertyChanged;
+        q.Items.CollectionChanged -= OnItemsCollectionChanged;
+        foreach (var item in q.Items) DetachItemHandlers(item);
+    }
+
+    private void AttachItemHandlers(QuoteItem item)
+    {
+        item.PropertyChanged += OnItemPropertyChanged;
+        item.FilamentUsages.CollectionChanged += OnUsagesChanged;
+        foreach (var u in item.FilamentUsages) u.PropertyChanged += OnUsagePropertyChanged;
+        item.AmsUsages.CollectionChanged += OnAmsChanged;
+        foreach (var a in item.AmsUsages) a.PropertyChanged += OnAmsPropertyChanged;
+    }
+
+    private void DetachItemHandlers(QuoteItem item)
+    {
+        item.PropertyChanged -= OnItemPropertyChanged;
+        item.FilamentUsages.CollectionChanged -= OnUsagesChanged;
+        foreach (var u in item.FilamentUsages) u.PropertyChanged -= OnUsagePropertyChanged;
+        item.AmsUsages.CollectionChanged -= OnAmsChanged;
+        foreach (var a in item.AmsUsages) a.PropertyChanged -= OnAmsPropertyChanged;
+    }
+
+    private void OnQuotePropertyChanged(object? s, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(Quote.TotalNet) or nameof(Quote.TotalGross) or nameof(Quote.TotalCost)) return;
+        Recalculate();
+    }
+
+    private void OnItemsCollectionChanged(object? s, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems != null) foreach (QuoteItem i in e.OldItems) DetachItemHandlers(i);
+        if (e.NewItems != null) foreach (QuoteItem i in e.NewItems) AttachItemHandlers(i);
+        Recalculate();
+    }
+
+    private void OnItemPropertyChanged(object? s, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(QuoteItem.CachedNetTotal) or nameof(QuoteItem.HasConfigurationWarning) or nameof(QuoteItem.ConfigurationWarningTooltip))
+            return;
+        if (s is QuoteItem item && e.PropertyName == nameof(QuoteItem.Quantity) && Settings.ApplyQuantityDiscountsByDefault)
+        {
+            var auto = Settings.GetQuantityDiscount(item.Quantity);
+            if (item.QuantityDiscountPercent != auto) item.QuantityDiscountPercent = auto;
+        }
+        Recalculate();
+    }
+
+    private void OnUsagesChanged(object? s, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems != null) foreach (FilamentUsage u in e.OldItems) u.PropertyChanged -= OnUsagePropertyChanged;
+        if (e.NewItems != null) foreach (FilamentUsage u in e.NewItems) u.PropertyChanged += OnUsagePropertyChanged;
+        UpdatePowerWattsForSelectedItem();
+        Recalculate();
+    }
+
+    private void OnUsagePropertyChanged(object? s, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FilamentUsage.MaterialType)) UpdatePowerWattsForSelectedItem();
+        Recalculate();
+    }
+
+    private void OnAmsChanged(object? s, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems != null) foreach (QuoteItemAmsUsage a in e.OldItems) a.PropertyChanged -= OnAmsPropertyChanged;
+        if (e.NewItems != null) foreach (QuoteItemAmsUsage a in e.NewItems) a.PropertyChanged += OnAmsPropertyChanged;
+        Recalculate();
+    }
+
+    private void OnAmsPropertyChanged(object? s, PropertyChangedEventArgs e) => Recalculate();
+
+    partial void OnSelectedCustomerChanged(Customer? value)
+    {
+        if (_suppressRecalc) return;
+        Quote.CustomerId = value?.Id;
+        Quote.Customer = value;
+    }
+
+    partial void OnSelectedItemChanged(QuoteItem? value)
+    {
+        SyncSelectedPrinterFromItem();
+        Recalculate();
+    }
+
+    partial void OnSelectedItemPrinterChanged(Printer? value)
+    {
+        if (_suppressRecalc || SelectedItem == null || value == null) return;
+        if (SelectedItem.PrinterId == value.Id && SelectedItem.PrinterName == value.DisplayName) return;
+        PricingEngine.ApplyPrinter(SelectedItem, value);
+        Recalculate();
+    }
+
+    private void SyncSelectedPrinterFromItem()
+    {
+        _suppressRecalc = true;
+        SelectedItemPrinter = SelectedItem?.PrinterId != null ? Printers.FirstOrDefault(p => p.Id == SelectedItem.PrinterId) : null;
+        _suppressRecalc = false;
+    }
+
+    private void UpdatePowerWattsForSelectedItem()
+    {
+        if (SelectedItem == null || SelectedItemPrinter == null || SelectedItem.IsPowerWattsManual) return;
+        SelectedItem.PrinterPowerWatts = PricingEngine.ResolvePowerWatts(
+            SelectedItemPrinter, SelectedItem.FilamentUsages.Select(u => u.MaterialType));
+        if (SelectedItem.PrinterHasHeatedChamber)
+            SelectedItem.UseHeatedChamber = SelectedItem.FilamentUsages.Any(u => BambuLabPresets.IsHighTempEngineering(u.MaterialType));
+    }
+
+    public void Recalculate()
+    {
+        if (_suppressRecalc) return;
+        var calc = PricingEngine.Calculate(Quote);
+        Calculation = calc;
+        foreach (var ic in calc.Items) ic.Item.CachedNetTotal = ic.NetTotal;
+        SelectedItemCalculation = SelectedItem != null ? calc.Items.FirstOrDefault(x => ReferenceEquals(x.Item, SelectedItem)) : null;
+        Quote.TotalNet = calc.TotalNet;
+        Quote.TotalGross = calc.TotalGross;
+        Quote.TotalCost = calc.TotalCost;
+    }
+
+    [RelayCommand]
+    private void AddManualItem()
+    {
+        var item = new QuoteItem
+        {
+            Name = $"Wydruk {Quote.Items.Count + 1}",
+            Quantity = 1,
+            PiecesPerPrint = 1,
+            PrintTimeMinutes = 60,
+            PrepMinutes = Settings.DefaultPrepMinutes,
+            PostProcessMinutesPerPiece = Settings.DefaultPostProcessMinutesPerPiece
+        };
+        if (Filaments.FirstOrDefault() is { } f)
+        {
+            var u = new FilamentUsage { Grams = 50 };
+            u.ApplyFilament(f);
+            item.FilamentUsages.Add(u);
+        }
+        PricingEngine.ApplyPrinter(item, Printers.FirstOrDefault());
+        Quote.Items.Add(item);
+        SelectedItem = item;
+        Recalculate();
+    }
+
+    [RelayCommand]
+    private async Task ImportPrintFileAsync()
+    {
+        try
+        {
+            var result = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                PickerTitle = "Wybierz plik G-code, 3MF lub STL"
+            });
+            if (result == null) return;
+
+            var imported = ModelImporter.Import(result.FullPath);
+            var item = new QuoteItem
+            {
+                Name = Path.GetFileNameWithoutExtension(result.FileName),
+                Quantity = 1,
+                PiecesPerPrint = 1,
+                PrintTimeMinutes = imported.PrintTimeMinutes ?? 60m,
+                PrepMinutes = Settings.DefaultPrepMinutes,
+                PostProcessMinutesPerPiece = Settings.DefaultPostProcessMinutesPerPiece,
+                SourceFileName = result.FileName,
+                SlicerName = imported.SlicerName ?? ""
+            };
+
+            if (imported.Filaments.Count > 0)
+            {
+                foreach (var inf in imported.Filaments)
+                {
+                    var u = new FilamentUsage { Grams = Math.Round(inf.Grams, 1), MaterialType = inf.MaterialType ?? "PLA", FilamentName = inf.MaterialType ?? "Filament" };
+                    var match = Filaments.FirstOrDefault(f => string.Equals(f.MaterialType, inf.MaterialType, StringComparison.OrdinalIgnoreCase));
+                    if (match != null) u.ApplyFilament(match);
+                    item.FilamentUsages.Add(u);
+                }
+            }
+            else if (Filaments.FirstOrDefault() is { } f)
+            {
+                var u = new FilamentUsage { Grams = 50 };
+                u.ApplyFilament(f);
+                item.FilamentUsages.Add(u);
+            }
+
+            PricingEngine.ApplyPrinter(item, Printers.FirstOrDefault());
+            Quote.Items.Add(item);
+            SelectedItem = item;
+            Recalculate();
+            Notify($"Zaimportowano: {result.FileName}");
+        }
+        catch (Exception ex)
+        {
+            Notify($"Błąd importu: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveSelectedItem()
+    {
+        if (SelectedItem == null) return;
+        Quote.Items.Remove(SelectedItem);
+        SelectedItem = Quote.Items.FirstOrDefault();
+        Recalculate();
+    }
+
+    [RelayCommand]
+    private void SetVatRate(string rate)
+    {
+        if (decimal.TryParse(rate, out var v)) Quote.VatRate = v;
+    }
+
+    [RelayCommand]
+    private void ApplyTargetGrossTotal()
+    {
+        if (TargetGrossTotal <= 0m) return;
+        decimal vatFactor = 1m + (Quote.VatRate / 100m);
+        decimal targetNet = PricingEngine.Round2(TargetGrossTotal / vatFactor);
+        decimal itemsNet = Calculation.ItemsNet;
+        decimal packaging = PricingEngine.Round2(Math.Max(0, Quote.PackagingCost));
+        decimal shipping = PricingEngine.Round2(Math.Max(0, Quote.ShippingCost));
+        decimal needed = Math.Max(0m, itemsNet + packaging + shipping - targetNet);
+        Quote.UseOrderDiscountAmount = true;
+        Quote.DiscountAmount = PricingEngine.Round2(Math.Min(itemsNet, needed));
+        Recalculate();
+    }
+
+    [RelayCommand]
+    public async Task<bool> SaveQuoteAsync()
+    {
+        if (Quote.Items.Count == 0)
+        {
+            Notify("Dodaj przynajmniej jedną pozycję przed zapisaniem.");
+            return false;
+        }
+
+        var parts = (QuoteNumberText ?? "").Trim().Split('/');
+        if (parts.Length != 3
+            || !int.TryParse(parts[0], out int y) || y < 2000 || y > 2100
+            || !int.TryParse(parts[1], out int m) || m < 1 || m > 12
+            || !int.TryParse(parts[2], out int seq) || seq < 1)
+        {
+            Notify("Nieprawidłowy numer wyceny (format RRRR/MM/NNN).");
+            return false;
+        }
+
+        if (await Data.IsQuoteNumberTakenAsync(y, m, seq, Quote.Id))
+        {
+            Notify($"Numer {Quote.FormatNumber(y, m, seq)} jest już zajęty.");
+            return false;
+        }
+
+        Quote.Year = y;
+        Quote.Month = m;
+        Quote.Sequence = seq;
+
+        Recalculate();
+        await Data.SaveQuoteAsync(Quote);
+        QuoteNumberText = Quote.Number;
+        await ReloadAllAsync();
+        Notify($"Zapisano wycenę {Quote.Number}.");
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task ExportPdfAsync(string mode)
+    {
+        bool isInternal = string.Equals(mode, "internal", StringComparison.OrdinalIgnoreCase);
+        if (Quote.Id == 0 && !await SaveQuoteAsync()) return;
+
+        var fileName = isInternal ? $"Flow_Wewnetrzny_{Quote.FileSafeNumber}.pdf" : $"Flow_Wycena_{Quote.FileSafeNumber}.pdf";
+        var path = Path.Combine(FileSystem.CacheDirectory, fileName);
+
+        if (isInternal) Pdf.GenerateInternalPdf(Quote, Calculation, Settings, path);
+        else Pdf.GenerateClientPdf(Quote, Calculation, Settings, path);
+
+        await Share.Default.RequestAsync(new ShareFileRequest
+        {
+            Title = fileName,
+            File = new ShareFile(path)
+        });
+    }
+
+    // =========================================================================
+    // KATALOG: FILAMENTY, DRUKARKI, KLIENCI
+    // =========================================================================
+
+    [RelayCommand]
+    private async Task AddAllBambuPresetsAsync()
+    {
+        int added = 0;
+        foreach (var preset in BambuLabPresets.Printers)
+        {
+            var candidate = BambuLabPresets.ToPrinter(preset);
+            if (Printers.Any(p => string.Equals(p.DisplayName, candidate.DisplayName, StringComparison.OrdinalIgnoreCase)))
+                continue;
+            await Data.SavePrinterAsync(candidate);
+            added++;
+        }
+        await ReloadAllAsync();
+        Notify(added > 0 ? $"Dodano {added} presetów Bambu Lab." : "Wszystkie presety Bambu Lab są już dodane.");
+    }
+
+    [RelayCommand]
+    private async Task DeleteFilamentAsync(Filament? f)
+    {
+        if (f == null) return;
+        await Data.DeleteFilamentAsync(f.Id);
+        await ReloadAllAsync();
+    }
+
+    [RelayCommand]
+    private async Task DeletePrinterAsync(Printer? p)
+    {
+        if (p == null) return;
+        await Data.DeletePrinterAsync(p.Id);
+        await ReloadAllAsync();
+    }
+
+    [RelayCommand]
+    private async Task DeleteCustomerAsync(Customer? c)
+    {
+        if (c == null) return;
+        try
+        {
+            await Data.DeleteCustomerAsync(c.Id);
+            await ReloadAllAsync();
+        }
+        catch (Exception ex) { Notify(ex.Message); }
+    }
+
+    // =========================================================================
+    // HISTORIA
+    // =========================================================================
+
+    partial void OnHistorySearchChanged(string value) => ApplyHistoryFilter();
+    partial void OnHistoryStatusFilterChanged(string value) => ApplyHistoryFilter();
+
+    [RelayCommand]
+    private void SetHistoryFilter(string status) => HistoryStatusFilter = status;
+
+    private void ApplyHistoryFilter()
+    {
+        var q = (HistorySearch ?? "").Trim();
+        var list = Quotes.Where(x =>
+            (HistoryStatusFilter == "Wszystkie" || string.Equals(x.Status.ToPolish(), HistoryStatusFilter, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrEmpty(q) ||
+             x.Number.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+             x.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+             (x.Customer?.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)));
+
+        FilteredQuotes.Clear();
+        foreach (var item in list) FilteredQuotes.Add(item);
+    }
+
+    [RelayCommand]
+    private async Task OpenQuoteAsync(Quote? q)
+    {
+        if (q == null) return;
+        var full = await Data.GetQuoteAsync(q.Id);
+        if (full == null) return;
+        LoadQuoteInstance(full);
+        ActiveTabIndex = 0;
+    }
+
+    [RelayCommand]
+    private async Task DeleteQuoteAsync(Quote? q)
+    {
+        if (q == null) return;
+        await Data.DeleteQuoteAsync(q.Id);
+        await ReloadAllAsync();
+    }
+
+    [RelayCommand]
+    private async Task ClearAllQuotesAsync()
+    {
+        await Data.DeleteAllQuotesAsync();
+        await ReloadAllAsync();
+        Notify("Wyczyszczono wszystkie wyceny.");
+    }
+
+    // =========================================================================
+    // USTAWIENIA I KOPIE ZAPASOWE
+    // =========================================================================
+
+    [RelayCommand]
+    private async Task SaveSettingsAsync()
+    {
+        await Data.SaveSettingsAsync(Settings);
+        Notify("Zapisano ustawienia.");
+    }
+
+    [RelayCommand]
+    private async Task ExportBackupAsync()
+    {
+        var path = Path.Combine(FileSystem.CacheDirectory, $"Flow_Backup_{DateTime.Now:yyyyMMdd_HHmm}.flowbackup");
+        await Backup.CreateBackupAsync(path);
+        await Share.Default.RequestAsync(new ShareFileRequest
+        {
+            Title = "Kopia zapasowa Flow",
+            File = new ShareFile(path)
+        });
+    }
+
+    [RelayCommand]
+    private async Task ClearAllDataAsync()
+    {
+        await using (var ctx = FlowDbContext.Create())
+        {
+            await ctx.Database.ExecuteSqlRawAsync("""
+                DELETE FROM "QuoteItemAmsUsages";
+                DELETE FROM "FilamentUsages";
+                DELETE FROM "QuoteItems";
+                DELETE FROM "Quotes";
+                DELETE FROM "PrinterAmsUnits";
+                DELETE FROM "PrinterPowerProfiles";
+                DELETE FROM "Printers";
+                DELETE FROM "Filaments";
+                DELETE FROM "Customers";
+                DELETE FROM "QuantityDiscountTiers";
+                DELETE FROM "CompanySettings";
+                """);
+        }
+        DatabaseInitializer.Initialize();
+        await ReloadAllAsync();
+        await CreateNewQuoteAsync();
+        Notify("Wyczyszczono wszystkie dane aplikacji.");
+    }
+
+    private void Notify(string message) => StatusMessage = message;
+}

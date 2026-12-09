@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:conv="clr-namespace:Flow.Mobile.Converters"
+             x:Class="Flow.Mobile.App">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Styles/FlowMobileColors.xaml" />
+                <ResourceDictionary Source="Resources/Styles/FlowMobileStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:MoneyConverter x:Key="Money" />
+            <conv:HoursConverter x:Key="HoursFmt" />
+            <conv:StatusPolishConverter x:Key="StatusPolish" />
+            <conv:NonZeroVisibleConverter x:Key="VisibleIf" />
+            <conv:NonZeroVisibleConverter x:Key="VisibleIfNot" Invert="True" />
+            <conv:HexColorConverter x:Key="HexColor" />
+            <conv:DecimalTextConverter x:Key="Dec" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
