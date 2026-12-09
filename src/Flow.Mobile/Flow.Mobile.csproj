@@ -23,9 +23,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <MauiIcon Include="..\Flow.App\Assets\flow.png" ForegroundFile="..\Flow.App\Assets\flow.png" Color="#09090B" />
-    <MauiSplashScreen Include="..\Flow.App\Assets\flow.png" Color="#09090B" BaseSize="128,128" />
-    <MauiImage Include="..\Flow.App\Assets\flow.png" />
+    <MauiIcon Include="..\Flow.App\Assets\flow.png" Color="#09090B" />
+    <MauiSplashScreen Include="..\Flow.App\Assets\flow.png" Link="Resources\Splash\splash.png" Color="#09090B" BaseSize="128,128" />
   </ItemGroup>
 
   <ItemGroup>
