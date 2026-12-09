@@ -23,7 +23,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <MauiIcon Include="..\Flow.App\Assets\flow.png" Color="#09090B" />
+    <MauiIcon Include="..\Flow.App\Assets\flow.png" Link="Resources\AppIcon\appicon.png" Color="#09090B" />
     <MauiSplashScreen Include="..\Flow.App\Assets\flow.png" Link="Resources\Splash\splash.png" Color="#09090B" BaseSize="128,128" />
   </ItemGroup>
 
@@ -35,6 +35,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.*" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.*" />
   </ItemGroup>
 
 </Project>

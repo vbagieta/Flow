@@ -18,7 +18,8 @@ namespace Flow.Mobile.ViewModels;
 public partial class MainMobileViewModel : ObservableObject
 {
     public DataService Data { get; } = new();
-    public PdfService Pdf { get; } = new();
+    private readonly Lazy<PdfService> _pdf = new(() => new PdfService());
+    public PdfService Pdf => _pdf.Value;
     public BackupService Backup { get; } = new();
 
     // ---- Nawigacja dolna (0=Kalkulator, 1=Katalog, 2=Historia, 3=Ustawienia) ----
@@ -90,8 +91,17 @@ public partial class MainMobileViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
-        await ReloadAllAsync();
-        await CreateNewQuoteAsync();
+        try
+        {
+            AppPaths.SetDataDir(FileSystem.AppDataDirectory);
+            DatabaseInitializer.Initialize();
+            await ReloadAllAsync();
+            await CreateNewQuoteAsync();
+        }
+        catch (Exception ex)
+        {
+            Notify($"Błąd startu: {ex.Message}");
+        }
     }
 
     public async Task ReloadAllAsync()
