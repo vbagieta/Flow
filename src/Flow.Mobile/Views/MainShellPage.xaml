@@ -9,15 +9,12 @@
         <!-- GŁÓWNY UKŁAD APLIKACJI -->
         <Grid RowDefinitions="Auto,*,Auto">
 
-            <!-- GÓRNY NAGŁÓWEK TECHNICZNY (FLOW // AKTYWNY WIDOK) -->
-            <Grid Grid.Row="0" Padding="18,14,18,10" ColumnDefinitions="*,Auto">
+            <!-- GÓRNY NAGŁÓWEK TECHNICZNY (CZYSTY, BEZ WISZĄCYCH KOMUNIKATÓW) -->
+            <Grid Grid.Row="0" Padding="18,14,18,10">
                 <VerticalStackLayout Spacing="2">
                     <Label Text="FLOW" FontFamily="monospace" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource FlowTextPrimary}" />
                     <Label Text="{Binding HeaderSubtitle}" FontFamily="monospace" FontSize="11" TextColor="{StaticResource FlowTextMuted}" />
                 </VerticalStackLayout>
-                <Label Grid.Column="1" Text="{Binding StatusMessage}"
-                       FontSize="11" TextColor="{StaticResource FlowPositive}"
-                       VerticalOptions="Center" HorizontalTextAlignment="End" MaxLines="2" WidthRequest="170" />
             </Grid>
 
             <!-- ZAWARTOŚĆ ZAKŁADEK -->
@@ -25,7 +22,7 @@
 
                 <!-- ==================== 1. KALKULATOR ==================== -->
                 <Grid IsVisible="{Binding IsCalculatorTab}" RowDefinitions="*,Auto">
-                    <ScrollView Grid.Row="0" Padding="16,4,16,16">
+                    <ScrollView Grid.Row="0" Padding="16,4,16,20">
                         <VerticalStackLayout Spacing="12">
 
                             <!-- Karta 01: Dane wyceny, klient i pozycje -->
@@ -51,19 +48,23 @@
                                         </VerticalStackLayout>
                                     </Grid>
 
+                                    <!-- Niestandardowy wybór klienta (otwiera ciemny modal zamiast systemowego dialogu) -->
                                     <Grid ColumnDefinitions="*,8,Auto">
                                         <VerticalStackLayout Grid.Column="0">
                                             <Label Text="KLIENT" Style="{StaticResource FieldLabel}" />
-                                            <Border Style="{StaticResource FlowInputBox}">
-                                                <Picker ItemsSource="{Binding Customers}"
-                                                        SelectedItem="{Binding SelectedCustomer}"
-                                                        ItemDisplayBinding="{Binding Name}"
-                                                        Title="Wybierz klienta"
-                                                        TextColor="{StaticResource FlowTextPrimary}" />
+                                            <Border Style="{StaticResource FlowInputBox}" HeightRequest="44">
+                                                <Border.GestureRecognizers>
+                                                    <TapGestureRecognizer Command="{Binding OpenCustomerPickerCommand}" />
+                                                </Border.GestureRecognizers>
+                                                <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                                                    <Label Text="{Binding SelectedCustomerDisplay}" FontSize="14" LineBreakMode="TailTruncation" VerticalOptions="Center" />
+                                                    <Label Grid.Column="1" Text="▾" FontSize="14" TextColor="{StaticResource FlowTextSecondary}" VerticalOptions="Center" />
+                                                </Grid>
                                             </Border>
                                         </VerticalStackLayout>
                                         <Button Grid.Column="2" Text="×" Style="{StaticResource SecondaryButton}"
-                                                WidthRequest="42" VerticalOptions="End" Command="{Binding ClearCustomerCommand}" />
+                                                WidthRequest="44" HeightRequest="44" VerticalOptions="End"
+                                                Command="{Binding ClearCustomerCommand}" />
                                     </Grid>
 
                                     <HorizontalStackLayout Spacing="8">
@@ -72,25 +73,34 @@
                                         <Button Text="Nowa" Style="{StaticResource SecondaryButton}" Command="{Binding CreateNewQuoteCommand}" />
                                     </HorizontalStackLayout>
 
-                                    <CollectionView ItemsSource="{Binding Quote.Items}"
-                                                    SelectedItem="{Binding SelectedItem}"
-                                                    SelectionMode="Single"
-                                                    HeightRequest="72"
-                                                    IsVisible="{Binding Quote.Items.Count, Converter={StaticResource VisibleIf}}">
-                                        <CollectionView.ItemsLayout>
-                                            <LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" />
-                                        </CollectionView.ItemsLayout>
-                                        <CollectionView.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Style="{StaticResource FlowInputBox}" WidthRequest="155" Padding="10,8">
-                                                    <VerticalStackLayout Spacing="2">
-                                                        <Label Text="{Binding Name}" FontSize="12" FontAttributes="Bold" LineBreakMode="TailTruncation" />
-                                                        <Label Text="{Binding CachedNetTotal, Converter={StaticResource Money}}" FontFamily="monospace" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" />
-                                                    </VerticalStackLayout>
-                                                </Border>
-                                            </DataTemplate>
-                                        </CollectionView.ItemTemplate>
-                                    </CollectionView>
+                                    <!-- Czyste zaokrąglone karty pozycji bez pomarańczowych artefaktów CollectionView -->
+                                    <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never"
+                                                IsVisible="{Binding Quote.Items.Count, Converter={StaticResource VisibleIf}}">
+                                        <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Quote.Items}" Spacing="8" Padding="0,2">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BackgroundColor="{StaticResource FlowSurfaceElevated}"
+                                                            Stroke="{StaticResource FlowBorderStrong}"
+                                                            StrokeThickness="1.5"
+                                                            WidthRequest="155"
+                                                            Padding="12,10">
+                                                        <Border.StrokeShape>
+                                                            <RoundRectangle CornerRadius="12" />
+                                                        </Border.StrokeShape>
+                                                        <Border.GestureRecognizers>
+                                                            <TapGestureRecognizer
+                                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainMobileViewModel}}, Path=SelectQuoteItemCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                        </Border.GestureRecognizers>
+                                                        <VerticalStackLayout Spacing="3">
+                                                            <Label Text="{Binding Name}" FontSize="13" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                                                            <Label Text="{Binding CachedNetTotal, Converter={StaticResource Money}}" FontFamily="monospace" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" />
+                                                        </VerticalStackLayout>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </HorizontalStackLayout>
+                                    </ScrollView>
                                 </VerticalStackLayout>
                             </Border>
 
@@ -130,14 +140,17 @@
                                         </VerticalStackLayout>
                                     </Grid>
 
+                                    <!-- Niestandardowy wybór drukarki -->
                                     <VerticalStackLayout>
                                         <Label Text="DRUKARKA" Style="{StaticResource FieldLabel}" />
-                                        <Border Style="{StaticResource FlowInputBox}">
-                                            <Picker ItemsSource="{Binding Printers}"
-                                                    SelectedItem="{Binding SelectedItemPrinter}"
-                                                    ItemDisplayBinding="{Binding DisplayName}"
-                                                    Title="Wybierz drukarkę"
-                                                    TextColor="{StaticResource FlowTextPrimary}" />
+                                        <Border Style="{StaticResource FlowInputBox}" HeightRequest="44">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding OpenPrinterPickerCommand}" />
+                                            </Border.GestureRecognizers>
+                                            <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                                                <Label Text="{Binding SelectedPrinterDisplay}" FontSize="14" LineBreakMode="TailTruncation" VerticalOptions="Center" />
+                                                <Label Grid.Column="1" Text="▾" FontSize="14" TextColor="{StaticResource FlowTextSecondary}" VerticalOptions="Center" />
+                                            </Grid>
                                         </Border>
                                     </VerticalStackLayout>
 
@@ -191,7 +204,7 @@
                                             <Border Style="{StaticResource StepPill}"><Label Text="03" Style="{StaticResource StepPillText}" /></Border>
                                             <Label Text="FILAMENTY I SUSZENIE" Style="{StaticResource SectionHeader}" />
                                         </HorizontalStackLayout>
-                                        <Button Grid.Column="1" Text="+ Filament" Style="{StaticResource SecondaryButton}" HeightRequest="32"
+                                        <Button Grid.Column="1" Text="+ Filament" Style="{StaticResource SecondaryButton}" HeightRequest="34"
                                                 Command="{Binding AddFilamentUsageCommand}" />
                                     </Grid>
 
@@ -314,7 +327,8 @@
                                 <VerticalStackLayout Spacing="6">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <Label Text="CENA KOŃCOWA BRUTTO" FontFamily="monospace" FontSize="11" TextColor="{StaticResource FlowTextSecondary}" />
-                                        <Border Grid.Column="1" BackgroundColor="{StaticResource FlowSurfaceElevated}" StrokeShape="RoundRectangle 8" Padding="8,2">
+                                        <Border Grid.Column="1" BackgroundColor="{StaticResource FlowSurfaceElevated}" Padding="8,2">
+                                            <Border.StrokeShape><RoundRectangle CornerRadius="8" /></Border.StrokeShape>
                                             <Label Text="{Binding Calculation.TotalPieces, StringFormat='PARTIA: {0} SZT.'}" FontFamily="monospace" FontSize="10" TextColor="{StaticResource FlowTextSecondary}" />
                                         </Border>
                                     </Grid>
@@ -362,27 +376,31 @@
                         </VerticalStackLayout>
                     </ScrollView>
 
-                    <!-- Przypięty dolny pasek akcji kalkulatora -->
-                    <Border Grid.Row="1" Margin="16,0,16,8" Style="{StaticResource FlowCard}" Padding="12,10">
-                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
-                            <VerticalStackLayout VerticalOptions="Center">
-                                <Label Text="RAZEM BRUTTO" FontFamily="monospace" FontSize="9" TextColor="{StaticResource FlowTextMuted}" />
-                                <Label Text="{Binding Calculation.TotalGross, Converter={StaticResource Money}}"
-                                       FontFamily="monospace" FontSize="15" FontAttributes="Bold" />
-                            </VerticalStackLayout>
-                            <Button Grid.Column="1" Text="PDF" Style="{StaticResource SecondaryButton}" Padding="10,0"
-                                    Command="{Binding ExportPdfCommand}" CommandParameter="client" />
-                            <Button Grid.Column="2" Text="Wewn." Style="{StaticResource SecondaryButton}" Padding="10,0"
-                                    Command="{Binding ExportPdfCommand}" CommandParameter="internal" />
-                            <Button Grid.Column="3" Text="Zapisz" Style="{StaticResource PrimaryButton}" Padding="14,0"
-                                    Command="{Binding SaveQuoteCommand}" />
-                        </Grid>
-                    </Border>
+                    <!-- Wyraźnie oddzielony dolny pasek akcji kalkulatora -->
+                    <VerticalStackLayout Grid.Row="1" BackgroundColor="{StaticResource FlowBg}" Spacing="0">
+                        <BoxView HeightRequest="1" Color="{StaticResource FlowBorder}" />
+                        <Border Margin="16,8,16,8" Style="{StaticResource FlowCard}" Padding="12,10">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+                                <VerticalStackLayout VerticalOptions="Center">
+                                    <Label Text="RAZEM BRUTTO" FontFamily="monospace" FontSize="9" TextColor="{StaticResource FlowTextMuted}" />
+                                    <Label Text="{Binding Calculation.TotalGross, Converter={StaticResource Money}}"
+                                           FontFamily="monospace" FontSize="15" FontAttributes="Bold" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="1" Text="PDF" Style="{StaticResource SecondaryButton}" Padding="10,0"
+                                        Command="{Binding ExportPdfCommand}" CommandParameter="client" />
+                                <Button Grid.Column="2" Text="Wewn." Style="{StaticResource SecondaryButton}" Padding="10,0"
+                                        Command="{Binding ExportPdfCommand}" CommandParameter="internal" />
+                                <Button Grid.Column="3" Text="Zapisz" Style="{StaticResource PrimaryButton}" Padding="14,0"
+                                        Command="{Binding SaveQuoteCommand}" />
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
                 </Grid>
 
                 <!-- ==================== 2. KATALOG (FILAMENTY / DRUKARKI / KLIENCI) ==================== -->
-                <Grid IsVisible="{Binding IsCatalogTab}" RowDefinitions="Auto,*" Padding="16,4,16,10" RowSpacing="12">
-                    <Border Grid.Row="0" BackgroundColor="{StaticResource FlowSurface}" Stroke="{StaticResource FlowBorder}" StrokeShape="RoundRectangle 22" Padding="4">
+                <Grid IsVisible="{Binding IsCatalogTab}" RowDefinitions="Auto,*" Padding="16,4,16,0" RowSpacing="12">
+                    <Border Grid.Row="0" BackgroundColor="{StaticResource FlowSurface}" Stroke="{StaticResource FlowBorder}" Padding="4">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
                         <Grid ColumnDefinitions="*,*,*">
                             <Button Grid.Column="0" Text="FILAMENTY" FontFamily="monospace" FontSize="11" FontAttributes="Bold" CornerRadius="18" HeightRequest="38"
                                     Command="{Binding SelectCatalogSubTabCommand}" CommandParameter="0"
@@ -399,8 +417,11 @@
                         </Grid>
                     </Border>
 
-                    <!-- Filamenty -->
+                    <!-- Filamenty (z dolnym marginesem 96dp dla FAB) -->
                     <CollectionView Grid.Row="1" ItemsSource="{Binding Filaments}" IsVisible="{Binding IsFilamentsSubTab}">
+                        <CollectionView.Footer>
+                            <BoxView HeightRequest="96" Color="Transparent" />
+                        </CollectionView.Footer>
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Border Style="{StaticResource FlowCard}" Margin="0,0,0,10">
@@ -424,11 +445,15 @@
                         </CollectionView.ItemTemplate>
                     </CollectionView>
 
-                    <!-- Drukarki -->
+                    <!-- Drukarki (przycisk presetów ukryty gdy wszystkie są dodane + dolny margines 96dp dla FAB) -->
                     <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="10" IsVisible="{Binding IsPrintersSubTab}">
                         <Button Grid.Row="0" Text="+ Dodaj presety Bambu Lab (14)" Style="{StaticResource SecondaryButton}"
+                                IsVisible="{Binding HasMissingBambuPresets}"
                                 Command="{Binding AddAllBambuPresetsCommand}" />
                         <CollectionView Grid.Row="1" ItemsSource="{Binding Printers}">
+                            <CollectionView.Footer>
+                                <BoxView HeightRequest="96" Color="Transparent" />
+                            </CollectionView.Footer>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource FlowCard}" Margin="0,0,0,10">
@@ -451,8 +476,11 @@
                         </CollectionView>
                     </Grid>
 
-                    <!-- Klienci -->
+                    <!-- Klienci (z dolnym marginesem 96dp dla FAB) -->
                     <CollectionView Grid.Row="1" ItemsSource="{Binding Customers}" IsVisible="{Binding IsCustomersSubTab}">
+                        <CollectionView.Footer>
+                            <BoxView HeightRequest="96" Color="Transparent" />
+                        </CollectionView.Footer>
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Border Style="{StaticResource FlowCard}" Margin="0,0,0,10">
@@ -477,7 +505,7 @@
                     <Button Grid.Row="1" Text="+" FontSize="24" FontAttributes="Bold"
                             WidthRequest="56" HeightRequest="56" CornerRadius="16"
                             BackgroundColor="{StaticResource FlowAccent}" TextColor="{StaticResource FlowAccentText}"
-                            HorizontalOptions="End" VerticalOptions="End" Margin="0,0,4,6"
+                            HorizontalOptions="End" VerticalOptions="End" Margin="0,0,4,14"
                             Command="{Binding OpenFabActionCommand}" />
                 </Grid>
 
@@ -486,34 +514,38 @@
                     <Border Grid.Row="0" Style="{StaticResource FlowInputBox}">
                         <Entry Style="{StaticResource FlowEntry}" Placeholder="Szukaj po numerze, nazwie lub kliencie..." Text="{Binding HistorySearch}" />
                     </Border>
-                    <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
-                        <HorizontalStackLayout Spacing="6">
-                            <Button Text="Wszystkie" CornerRadius="16" HeightRequest="34" Padding="12,0" FontSize="12"
-                                    BackgroundColor="{Binding IsFilterAll, Converter={StaticResource PillBg}}"
-                                    TextColor="{Binding IsFilterAll, Converter={StaticResource PillText}}"
-                                    Command="{Binding SetHistoryFilterCommand}" CommandParameter="Wszystkie" />
-                            <Button Text="Szkic" CornerRadius="16" HeightRequest="34" Padding="12,0" FontSize="12"
-                                    BackgroundColor="{Binding IsFilterDraft, Converter={StaticResource PillBg}}"
-                                    TextColor="{Binding IsFilterDraft, Converter={StaticResource PillText}}"
-                                    Command="{Binding SetHistoryFilterCommand}" CommandParameter="Szkic" />
-                            <Button Text="Wysłana" CornerRadius="16" HeightRequest="34" Padding="12,0" FontSize="12"
-                                    BackgroundColor="{Binding IsFilterSent, Converter={StaticResource PillBg}}"
-                                    TextColor="{Binding IsFilterSent, Converter={StaticResource PillText}}"
-                                    Command="{Binding SetHistoryFilterCommand}" CommandParameter="Wysłana" />
-                            <Button Text="Zaakceptowana" CornerRadius="16" HeightRequest="34" Padding="12,0" FontSize="12"
-                                    BackgroundColor="{Binding IsFilterAccepted, Converter={StaticResource PillBg}}"
-                                    TextColor="{Binding IsFilterAccepted, Converter={StaticResource PillText}}"
-                                    Command="{Binding SetHistoryFilterCommand}" CommandParameter="Zaakceptowana" />
-                            <Button Text="Odrzucona" CornerRadius="16" HeightRequest="34" Padding="12,0" FontSize="12"
-                                    BackgroundColor="{Binding IsFilterRejected, Converter={StaticResource PillBg}}"
-                                    TextColor="{Binding IsFilterRejected, Converter={StaticResource PillText}}"
-                                    Command="{Binding SetHistoryFilterCommand}" CommandParameter="Odrzucona" />
-                        </HorizontalStackLayout>
-                    </ScrollView>
+                    <!-- Zawijane chipy statusów (FlexLayout) — brak ucinania przy prawej krawędzi -->
+                    <FlexLayout Grid.Row="1" Wrap="Wrap" JustifyContent="Start" AlignItems="Center">
+                        <Button Text="Wszystkie" CornerRadius="16" HeightRequest="32" Padding="12,0" FontSize="12" Margin="0,0,6,6"
+                                BackgroundColor="{Binding IsFilterAll, Converter={StaticResource PillBg}}"
+                                TextColor="{Binding IsFilterAll, Converter={StaticResource PillText}}"
+                                Command="{Binding SetHistoryFilterCommand}" CommandParameter="Wszystkie" />
+                        <Button Text="Szkic" CornerRadius="16" HeightRequest="32" Padding="12,0" FontSize="12" Margin="0,0,6,6"
+                                BackgroundColor="{Binding IsFilterDraft, Converter={StaticResource PillBg}}"
+                                TextColor="{Binding IsFilterDraft, Converter={StaticResource PillText}}"
+                                Command="{Binding SetHistoryFilterCommand}" CommandParameter="Szkic" />
+                        <Button Text="Wysłana" CornerRadius="16" HeightRequest="32" Padding="12,0" FontSize="12" Margin="0,0,6,6"
+                                BackgroundColor="{Binding IsFilterSent, Converter={StaticResource PillBg}}"
+                                TextColor="{Binding IsFilterSent, Converter={StaticResource PillText}}"
+                                Command="{Binding SetHistoryFilterCommand}" CommandParameter="Wysłana" />
+                        <Button Text="Zaakceptowana" CornerRadius="16" HeightRequest="32" Padding="12,0" FontSize="12" Margin="0,0,6,6"
+                                BackgroundColor="{Binding IsFilterAccepted, Converter={StaticResource PillBg}}"
+                                TextColor="{Binding IsFilterAccepted, Converter={StaticResource PillText}}"
+                                Command="{Binding SetHistoryFilterCommand}" CommandParameter="Zaakceptowana" />
+                        <Button Text="Odrzucona" CornerRadius="16" HeightRequest="32" Padding="12,0" FontSize="12" Margin="0,0,6,6"
+                                BackgroundColor="{Binding IsFilterRejected, Converter={StaticResource PillBg}}"
+                                TextColor="{Binding IsFilterRejected, Converter={StaticResource PillText}}"
+                                Command="{Binding SetHistoryFilterCommand}" CommandParameter="Odrzucona" />
+                        <Button Text="Zrealizowana" CornerRadius="16" HeightRequest="32" Padding="12,0" FontSize="12" Margin="0,0,6,6"
+                                BackgroundColor="{Binding IsFilterCompleted, Converter={StaticResource PillBg}}"
+                                TextColor="{Binding IsFilterCompleted, Converter={StaticResource PillText}}"
+                                Command="{Binding SetHistoryFilterCommand}" CommandParameter="Zrealizowana" />
+                    </FlexLayout>
                     <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
                         <Label Text="{Binding FilteredQuotes.Count, StringFormat='ZAPISANE WYCENY ({0})'}"
                                FontFamily="monospace" FontSize="11" TextColor="{StaticResource FlowTextSecondary}" VerticalOptions="Center" />
                         <Button Grid.Column="1" Text="Wyczyść wszystkie" Style="{StaticResource DangerButton}" HeightRequest="32"
+                                IsVisible="{Binding Quotes.Count, Converter={StaticResource VisibleIf}}"
                                 Command="{Binding ClearAllQuotesCommand}" />
                     </Grid>
                     <CollectionView Grid.Row="3" ItemsSource="{Binding FilteredQuotes}">
@@ -523,7 +555,8 @@
                                     <VerticalStackLayout Spacing="6">
                                         <Grid ColumnDefinitions="*,Auto">
                                             <Label Text="{Binding Number}" FontFamily="monospace" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" />
-                                            <Border Grid.Column="1" BackgroundColor="{StaticResource FlowSurfaceElevated}" StrokeShape="RoundRectangle 8" Padding="8,2">
+                                            <Border Grid.Column="1" BackgroundColor="{StaticResource FlowSurfaceElevated}" Padding="8,2">
+                                                <Border.StrokeShape><RoundRectangle CornerRadius="8" /></Border.StrokeShape>
                                                 <Label Text="{Binding Status, Converter={StaticResource StatusPolish}}" FontFamily="monospace" FontSize="10" />
                                             </Border>
                                         </Grid>
@@ -618,37 +651,138 @@
                 </ScrollView>
             </Grid>
 
-            <!-- PŁYWAJĄCY DOLNY PASEK NAWIGACJI (PILL BAR Z AKTYWNYM BIAŁYM PODŚWIETLENIEM) -->
-            <Border Grid.Row="2" Margin="16,4,16,14"
+            <!-- PŁYWAJĄCY DOLNY PASEK NAWIGACJI (IKONY NAD ETYKIETAMI, PEŁNE SŁOWO „USTAWIENIA”) -->
+            <Border Grid.Row="2" Margin="14,4,14,12"
                     BackgroundColor="{StaticResource FlowSurface}"
                     Stroke="{StaticResource FlowBorder}"
                     StrokeThickness="1"
-                    StrokeShape="RoundRectangle 28"
-                    Padding="6">
-                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
-                    <Button Grid.Column="0" Text="Kalkulator" FontSize="11" FontAttributes="Bold" CornerRadius="22" HeightRequest="44"
-                            Command="{Binding SelectTabCommand}" CommandParameter="0"
-                            BackgroundColor="{Binding IsCalculatorTab, Converter={StaticResource TabBg}}"
-                            TextColor="{Binding IsCalculatorTab, Converter={StaticResource PillText}}" />
-                    <Button Grid.Column="1" Text="Katalog" FontSize="11" FontAttributes="Bold" CornerRadius="22" HeightRequest="44"
-                            Command="{Binding SelectTabCommand}" CommandParameter="1"
-                            BackgroundColor="{Binding IsCatalogTab, Converter={StaticResource TabBg}}"
-                            TextColor="{Binding IsCatalogTab, Converter={StaticResource PillText}}" />
-                    <Button Grid.Column="2" Text="Historia" FontSize="11" FontAttributes="Bold" CornerRadius="22" HeightRequest="44"
-                            Command="{Binding SelectTabCommand}" CommandParameter="2"
-                            BackgroundColor="{Binding IsHistoryTab, Converter={StaticResource TabBg}}"
-                            TextColor="{Binding IsHistoryTab, Converter={StaticResource PillText}}" />
-                    <Button Grid.Column="3" Text="Ustawienia" FontSize="11" FontAttributes="Bold" CornerRadius="22" HeightRequest="44"
-                            Command="{Binding SelectTabCommand}" CommandParameter="3"
-                            BackgroundColor="{Binding IsSettingsTab, Converter={StaticResource TabBg}}"
-                            TextColor="{Binding IsSettingsTab, Converter={StaticResource PillText}}" />
+                    Padding="5">
+                <Border.StrokeShape><RoundRectangle CornerRadius="28" /></Border.StrokeShape>
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="2">
+                    <Border Grid.Column="0" HeightRequest="52" Padding="2,4"
+                            BackgroundColor="{Binding IsCalculatorTab, Converter={StaticResource TabBg}}" StrokeThickness="0">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="0" /></Border.GestureRecognizers>
+                        <VerticalStackLayout Spacing="1" HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label Text="⊞" FontSize="16" HorizontalTextAlignment="Center" TextColor="{Binding IsCalculatorTab, Converter={StaticResource PillText}}" />
+                            <Label Text="Kalkulator" FontSize="10" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" TextColor="{Binding IsCalculatorTab, Converter={StaticResource PillText}}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Column="1" HeightRequest="52" Padding="2,4"
+                            BackgroundColor="{Binding IsCatalogTab, Converter={StaticResource TabBg}}" StrokeThickness="0">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="1" /></Border.GestureRecognizers>
+                        <VerticalStackLayout Spacing="1" HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label Text="◫" FontSize="16" HorizontalTextAlignment="Center" TextColor="{Binding IsCatalogTab, Converter={StaticResource PillText}}" />
+                            <Label Text="Katalog" FontSize="10" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" TextColor="{Binding IsCatalogTab, Converter={StaticResource PillText}}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Column="2" HeightRequest="52" Padding="2,4"
+                            BackgroundColor="{Binding IsHistoryTab, Converter={StaticResource TabBg}}" StrokeThickness="0">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="2" /></Border.GestureRecognizers>
+                        <VerticalStackLayout Spacing="1" HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label Text="◷" FontSize="16" HorizontalTextAlignment="Center" TextColor="{Binding IsHistoryTab, Converter={StaticResource PillText}}" />
+                            <Label Text="Historia" FontSize="10" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" TextColor="{Binding IsHistoryTab, Converter={StaticResource PillText}}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Column="3" HeightRequest="52" Padding="2,4"
+                            BackgroundColor="{Binding IsSettingsTab, Converter={StaticResource TabBg}}" StrokeThickness="0">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="3" /></Border.GestureRecognizers>
+                        <VerticalStackLayout Spacing="1" HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label Text="⚙" FontSize="16" HorizontalTextAlignment="Center" TextColor="{Binding IsSettingsTab, Converter={StaticResource PillText}}" />
+                            <Label Text="Ustawienia" FontSize="10" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" TextColor="{Binding IsSettingsTab, Converter={StaticResource PillText}}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ==================== TYMCZASOWY TOAST (AUTO-DISMISS PO 3S) ==================== -->
+        <Border IsVisible="{Binding IsToastVisible}"
+                VerticalOptions="Start" HorizontalOptions="Center"
+                Margin="16,14,16,0"
+                BackgroundColor="#18181B"
+                Stroke="{StaticResource FlowBorderStrong}"
+                StrokeThickness="1"
+                Padding="14,10">
+            <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+            <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                <BoxView WidthRequest="8" HeightRequest="8" CornerRadius="4" Color="{StaticResource FlowPositive}" VerticalOptions="Center" />
+                <Label Text="{Binding StatusMessage}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource FlowTextPrimary}" />
+            </HorizontalStackLayout>
+        </Border>
+
+        <!-- ==================== MODAL: WYBIERZ KLIENTA ==================== -->
+        <Grid BackgroundColor="#CC09090B" IsVisible="{Binding IsCustomerPickerOpen}" Padding="20">
+            <Border BackgroundColor="#161920" Stroke="{StaticResource FlowBorder}" StrokeThickness="1" Padding="18" VerticalOptions="Center" MaximumHeightRequest="520">
+                <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+                    <Label Grid.Row="0" Text="WYBIERZ KLIENTA" Style="{StaticResource SectionHeader}" />
+                    <Border Grid.Row="1" Style="{StaticResource FlowInputBox}">
+                        <Entry Style="{StaticResource FlowEntry}" Placeholder="Szukaj klienta..." Text="{Binding CustomerPickerSearch}" />
+                    </Border>
+                    <Grid Grid.Row="2">
+                        <CollectionView ItemsSource="{Binding FilteredCustomers}" IsVisible="{Binding FilteredCustomers.Count, Converter={StaticResource VisibleIf}}">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource FlowInputBox}" Margin="0,0,0,8" Padding="12,10">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainMobileViewModel}}, Path=PickCustomerCommand}" CommandParameter="{Binding}" />
+                                        </Border.GestureRecognizers>
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="14" />
+                                            <Label Text="{Binding Email}" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                        <VerticalStackLayout Spacing="10" VerticalOptions="Center" HorizontalOptions="Center"
+                                             IsVisible="{Binding FilteredCustomers.Count, Converter={StaticResource VisibleIfNot}}">
+                            <Label Text="Brak zapisanych klientów" TextColor="{StaticResource FlowTextSecondary}" HorizontalTextAlignment="Center" />
+                            <Button Text="+ Dodaj nowego klienta" Style="{StaticResource PrimaryButton}" Command="{Binding AddNewCustomerFromPickerCommand}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Grid Grid.Row="3" ColumnDefinitions="*,10,*">
+                        <Button Grid.Column="0" Text="Anuluj" Style="{StaticResource SecondaryButton}" Command="{Binding CloseCustomerPickerCommand}" />
+                        <Button Grid.Column="2" Text="+ Nowy klient" Style="{StaticResource PrimaryButton}" Command="{Binding AddNewCustomerFromPickerCommand}" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ==================== MODAL: WYBIERZ DRUKARKĘ ==================== -->
+        <Grid BackgroundColor="#CC09090B" IsVisible="{Binding IsPrinterPickerOpen}" Padding="20">
+            <Border BackgroundColor="#161920" Stroke="{StaticResource FlowBorder}" StrokeThickness="1" Padding="18" VerticalOptions="Center" MaximumHeightRequest="520">
+                <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                    <Label Grid.Row="0" Text="WYBIERZ DRUKARKĘ" Style="{StaticResource SectionHeader}" />
+                    <CollectionView Grid.Row="1" ItemsSource="{Binding Printers}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource FlowInputBox}" Margin="0,0,0,8" Padding="12,10">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainMobileViewModel}}, Path=PickPrinterCommand}" CommandParameter="{Binding}" />
+                                    </Border.GestureRecognizers>
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label Text="{Binding DisplayName}" FontAttributes="Bold" FontSize="14" />
+                                        <Label Text="{Binding DefaultPowerWatts, StringFormat='PLA: {0:0} W'}" FontFamily="monospace" FontSize="12" TextColor="{StaticResource FlowTextSecondary}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <Button Grid.Row="2" Text="Anuluj" Style="{StaticResource SecondaryButton}" Command="{Binding ClosePrinterPickerCommand}" />
                 </Grid>
             </Border>
         </Grid>
 
         <!-- ==================== OVERLAY: EDYTOR FILAMENTU ==================== -->
         <Grid BackgroundColor="#CC09090B" IsVisible="{Binding IsFilamentEditorOpen}" Padding="20">
-            <Border Style="{StaticResource FlowCard}" VerticalOptions="Center">
+            <Border BackgroundColor="#161920" Stroke="{StaticResource FlowBorder}" StrokeThickness="1" Padding="18" VerticalOptions="Center">
+                <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
                 <ScrollView>
                     <VerticalStackLayout Spacing="10">
                         <Label Text="FILAMENT" Style="{StaticResource SectionHeader}" />
@@ -691,22 +825,25 @@
             </Border>
         </Grid>
 
-        <!-- ==================== OVERLAY: EDYTOR DRUKARKI ==================== -->
+        <!-- ==================== OVERLAY: EDYTOR DRUKARKI (MODEL NA PEŁNĄ SZEROKOŚĆ) ==================== -->
         <Grid BackgroundColor="#CC09090B" IsVisible="{Binding IsPrinterEditorOpen}" Padding="20">
-            <Border Style="{StaticResource FlowCard}" VerticalOptions="Center">
+            <Border BackgroundColor="#161920" Stroke="{StaticResource FlowBorder}" StrokeThickness="1" Padding="18" VerticalOptions="Center">
+                <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
                 <ScrollView>
                     <VerticalStackLayout Spacing="10">
                         <Label Text="DRUKARKA 3D" Style="{StaticResource SectionHeader}" />
-                        <Grid ColumnDefinitions="*,10,*">
-                            <VerticalStackLayout Grid.Column="0">
-                                <Label Text="PRODUCENT" Style="{StaticResource FieldLabel}" />
-                                <Border Style="{StaticResource FlowInputBox}"><Entry Style="{StaticResource FlowEntry}" Text="{Binding EditingPrinter.Manufacturer}" /></Border>
-                            </VerticalStackLayout>
-                            <VerticalStackLayout Grid.Column="2">
-                                <Label Text="MODEL" Style="{StaticResource FieldLabel}" />
-                                <Border Style="{StaticResource FlowInputBox}"><Entry Style="{StaticResource FlowEntry}" Text="{Binding EditingPrinter.Model}" /></Border>
-                            </VerticalStackLayout>
-                        </Grid>
+                        <VerticalStackLayout>
+                            <Label Text="PRODUCENT" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource FlowInputBox}">
+                                <Entry Style="{StaticResource FlowEntry}" HorizontalTextAlignment="Start" Text="{Binding EditingPrinter.Manufacturer}" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout>
+                            <Label Text="MODEL" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource FlowInputBox}">
+                                <Entry Style="{StaticResource FlowEntry}" HorizontalTextAlignment="Start" CursorPosition="0" Text="{Binding EditingPrinter.Model}" />
+                            </Border>
+                        </VerticalStackLayout>
                         <Grid ColumnDefinitions="*,10,*">
                             <VerticalStackLayout Grid.Column="0">
                                 <Label Text="CENA (ZŁ)" Style="{StaticResource FieldLabel}" />
@@ -755,7 +892,8 @@
 
         <!-- ==================== OVERLAY: EDYTOR KLIENTA ==================== -->
         <Grid BackgroundColor="#CC09090B" IsVisible="{Binding IsCustomerEditorOpen}" Padding="20">
-            <Border Style="{StaticResource FlowCard}" VerticalOptions="Center">
+            <Border BackgroundColor="#161920" Stroke="{StaticResource FlowBorder}" StrokeThickness="1" Padding="18" VerticalOptions="Center">
+                <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
                 <VerticalStackLayout Spacing="10">
                     <Label Text="KLIENT" Style="{StaticResource SectionHeader}" />
                     <VerticalStackLayout>

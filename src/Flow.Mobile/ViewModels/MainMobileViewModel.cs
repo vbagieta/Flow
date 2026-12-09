@@ -53,6 +53,19 @@ public partial class MainMobileViewModel : ObservableObject
     [ObservableProperty] private ItemCalculation? selectedItemCalculation;
     [ObservableProperty] private decimal targetGrossTotal;
     [ObservableProperty] private string statusMessage = "";
+    [ObservableProperty] private bool isToastVisible;
+    [ObservableProperty] private bool hasMissingBambuPresets = true;
+
+    // ---- Niestandardowe modale wyboru (zamiast systemowych dialogów Androida) ----
+    [ObservableProperty] private bool isCustomerPickerOpen;
+    [ObservableProperty] private string customerPickerSearch = "";
+    public ObservableCollection<Customer> FilteredCustomers { get; } = [];
+    [ObservableProperty] private bool isPrinterPickerOpen;
+
+    public string SelectedCustomerDisplay => SelectedCustomer?.Name ?? "Wybierz klienta...";
+    public string SelectedPrinterDisplay => SelectedItemPrinter?.DisplayName ?? "Wybierz drukarkę...";
+
+    private CancellationTokenSource? _toastCts;
 
     // ---- Historia (filtry) ----
     [ObservableProperty] private string historySearch = "";
@@ -115,10 +128,16 @@ public partial class MainMobileViewModel : ObservableObject
         var prs = await Data.GetPrintersAsync();
         Printers.Clear();
         foreach (var p in prs) Printers.Add(p);
+        HasMissingBambuPresets = BambuLabPresets.Printers.Any(preset =>
+        {
+            var expected = BambuLabPresets.ToPrinter(preset).DisplayName;
+            return !Printers.Any(p => string.Equals(p.DisplayName, expected, StringComparison.OrdinalIgnoreCase));
+        });
 
         var custs = await Data.GetCustomersAsync();
         Customers.Clear();
         foreach (var c in custs) Customers.Add(c);
+        ApplyCustomerPickerFilter();
 
         var qs = await Data.GetQuotesAsync();
         Quotes.Clear();
@@ -261,6 +280,7 @@ public partial class MainMobileViewModel : ObservableObject
 
     partial void OnSelectedCustomerChanged(Customer? value)
     {
+        OnPropertyChanged(nameof(SelectedCustomerDisplay));
         if (_suppressRecalc) return;
         Quote.CustomerId = value?.Id;
         Quote.Customer = value;
@@ -274,10 +294,65 @@ public partial class MainMobileViewModel : ObservableObject
 
     partial void OnSelectedItemPrinterChanged(Printer? value)
     {
+        OnPropertyChanged(nameof(SelectedPrinterDisplay));
         if (_suppressRecalc || SelectedItem == null || value == null) return;
         if (SelectedItem.PrinterId == value.Id && SelectedItem.PrinterName == value.DisplayName) return;
         PricingEngine.ApplyPrinter(SelectedItem, value);
         Recalculate();
+    }
+
+    partial void OnCustomerPickerSearchChanged(string value) => ApplyCustomerPickerFilter();
+
+    private void ApplyCustomerPickerFilter()
+    {
+        var q = (CustomerPickerSearch ?? "").Trim();
+        var list = Customers.Where(c =>
+            string.IsNullOrEmpty(q) ||
+            c.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            c.Nip.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            c.Email.Contains(q, StringComparison.OrdinalIgnoreCase));
+        FilteredCustomers.Clear();
+        foreach (var c in list) FilteredCustomers.Add(c);
+    }
+
+    [RelayCommand]
+    private void SelectQuoteItem(QuoteItem? item)
+    {
+        if (item != null) SelectedItem = item;
+    }
+
+    [RelayCommand]
+    private void OpenCustomerPicker()
+    {
+        CustomerPickerSearch = "";
+        ApplyCustomerPickerFilter();
+        IsCustomerPickerOpen = true;
+    }
+
+    [RelayCommand] private void CloseCustomerPicker() => IsCustomerPickerOpen = false;
+
+    [RelayCommand]
+    private void PickCustomer(Customer? customer)
+    {
+        SelectedCustomer = customer;
+        IsCustomerPickerOpen = false;
+    }
+
+    [RelayCommand]
+    private void AddNewCustomerFromPicker()
+    {
+        IsCustomerPickerOpen = false;
+        OpenNewCustomer();
+    }
+
+    [RelayCommand] private void OpenPrinterPicker() => IsPrinterPickerOpen = true;
+    [RelayCommand] private void ClosePrinterPicker() => IsPrinterPickerOpen = false;
+
+    [RelayCommand]
+    private void PickPrinter(Printer? printer)
+    {
+        if (printer != null) SelectedItemPrinter = printer;
+        IsPrinterPickerOpen = false;
     }
 
     private void SyncSelectedPrinterFromItem()
@@ -811,5 +886,28 @@ public partial class MainMobileViewModel : ObservableObject
         Notify("Wyczyszczono wszystkie dane aplikacji.");
     }
 
-    private void Notify(string message) => StatusMessage = message;
+    private void Notify(string message)
+    {
+        StatusMessage = message;
+        IsToastVisible = true;
+        _toastCts?.Cancel();
+        _toastCts = new CancellationTokenSource();
+        var token = _toastCts.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(3000, token);
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    if (!token.IsCancellationRequested)
+                    {
+                        IsToastVisible = false;
+                        StatusMessage = "";
+                    }
+                });
+            }
+            catch (TaskCanceledException) { }
+        });
+    }
 }
