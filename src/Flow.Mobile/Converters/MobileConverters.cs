@@ -16,19 +16,6 @@ public sealed class MoneyConverter : IValueConverter
         Binding.DoNothing;
 }
 
-public sealed class HoursConverter : IValueConverter
-{
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        decimal h = value is decimal d ? d : 0m;
-        int mins = (int)Math.Round(h * 60m);
-        return mins < 60 ? $"{mins} min" : $"{mins / 60} h {mins % 60:00} min";
-    }
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        Binding.DoNothing;
-}
-
 public sealed class StatusPolishConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>

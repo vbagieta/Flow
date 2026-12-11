@@ -2,7 +2,7 @@
 ; Brak automatycznych aktualizacji ani instalacji w tle.
 
 #define AppName "Flow"
-#define AppVersion "1.0.0"
+#define AppVersion "1.0.1"
 #define AppPublisher "Flow"
 #define AppExeName "Flow.exe"
 #define PublishDir "..\publish\win-x64"

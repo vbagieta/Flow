@@ -11,7 +11,6 @@
             </ResourceDictionary.MergedDictionaries>
 
             <conv:MoneyConverter x:Key="Money" />
-            <conv:HoursConverter x:Key="HoursFmt" />
             <conv:StatusPolishConverter x:Key="StatusPolish" />
             <conv:NonZeroVisibleConverter x:Key="VisibleIf" />
             <conv:NonZeroVisibleConverter x:Key="VisibleIfNot" Invert="True" />

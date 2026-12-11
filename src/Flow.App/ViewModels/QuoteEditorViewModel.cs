@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
@@ -80,7 +80,7 @@ public partial class QuoteEditorViewModel : ObservableObject
         AvailableCustomers.Clear();
         foreach (var c in customers) AvailableCustomers.Add(c);
 
-        // Odśwież powiązanie wybranego klienta i drukarki
+        // OdĹ›wieĹĽ powiÄ…zanie wybranego klienta i drukarki
         if (Quote.CustomerId != null)
             SelectedCustomer = AvailableCustomers.FirstOrDefault(c => c.Id == Quote.CustomerId);
         SyncSelectedPrinterFromItem();
@@ -124,7 +124,7 @@ public partial class QuoteEditorViewModel : ObservableObject
     }
 
     // ------------------------------------------------------------------
-    // Subskrypcje zmian dla przeliczania na żywo
+    // Subskrypcje zmian dla przeliczania na ĹĽywo
     // ------------------------------------------------------------------
     private void AttachQuoteHandlers(Quote q)
     {
@@ -385,8 +385,8 @@ public partial class QuoteEditorViewModel : ObservableObject
             decimal totalW = baseW + extraW;
             EffectivePrintPowerWatts = totalW;
             EffectivePrintPowerBreakdown = extraW > 0
-                ? $"Bazowa: {baseW:0.#} W + Dodatki: {extraW:0.#} W = Łącznie: {totalW:0.#} W"
-                : $"Bazowa: {baseW:0.#} W = Łącznie: {totalW:0.#} W";
+                ? $"Bazowa: {baseW:0.#} W + Dodatki: {extraW:0.#} W = ĹÄ…cznie: {totalW:0.#} W"
+                : $"Bazowa: {baseW:0.#} W = ĹÄ…cznie: {totalW:0.#} W";
         }
         else
         {
@@ -466,7 +466,6 @@ public partial class QuoteEditorViewModel : ObservableObject
             PrinterIsEnclosed = src.PrinterIsEnclosed,
             PrinterHasHeatedChamber = src.PrinterHasHeatedChamber,
             UseHeatedChamber = src.UseHeatedChamber,
-            HeatedChamberPowerWatts = src.HeatedChamberPowerWatts,
             PrinterChamberHeatingDeltaWatts = src.PrinterChamberHeatingDeltaWatts,
             IsPowerWattsManual = src.IsPowerWattsManual,
             PrinterMultiNozzleEnabled = src.PrinterMultiNozzleEnabled,
@@ -551,7 +550,7 @@ public partial class QuoteEditorViewModel : ObservableObject
     }
 
     // ------------------------------------------------------------------
-    // Import plików G-code / 3MF / STL i podgląd 3D
+    // Import plikĂłw G-code / 3MF / STL i podglÄ…d 3D
     // ------------------------------------------------------------------
     [RelayCommand]
     private async Task ImportFileToNewItemAsync() => await PickAndImportAsync(addNewItem: true);
@@ -576,7 +575,7 @@ public partial class QuoteEditorViewModel : ObservableObject
     {
         if (!ModelImporter.IsSupported(path))
         {
-            _services.Notify($"Nieobsługiwany format pliku: {Path.GetFileName(path)}", isError: true);
+            _services.Notify($"NieobsĹ‚ugiwany format pliku: {Path.GetFileName(path)}", isError: true);
             return;
         }
 
@@ -638,7 +637,7 @@ public partial class QuoteEditorViewModel : ObservableObject
                 }
             }
 
-            // Odśwież pobór mocy drukarki dla dopasowanych materiałów
+            // OdĹ›wieĹĽ pobĂłr mocy drukarki dla dopasowanych materiaĹ‚Ăłw
             var printer = target.PrinterId != null
                 ? AvailablePrinters.FirstOrDefault(p => p.Id == target.PrinterId)
                 : AvailablePrinters.FirstOrDefault();
@@ -656,7 +655,7 @@ public partial class QuoteEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            _services.Notify("Błąd importu pliku: " + ex.Message, isError: true);
+            _services.Notify("BĹ‚Ä…d importu pliku: " + ex.Message, isError: true);
         }
         finally
         {
@@ -754,7 +753,7 @@ public partial class QuoteEditorViewModel : ObservableObject
     {
         if (Quote.Items.Count == 0)
         {
-            _services.Notify("Dodaj przynajmniej jedną pozycję przed zapisaniem wyceny.", isError: true);
+            _services.Notify("Dodaj przynajmniej jednÄ… pozycjÄ™ przed zapisaniem wyceny.", isError: true);
             return false;
         }
 
@@ -764,13 +763,13 @@ public partial class QuoteEditorViewModel : ObservableObject
             || !int.TryParse(parts[1], out int month) || month < 1 || month > 12
             || !int.TryParse(parts[2], out int seq) || seq < 1)
         {
-            _services.Notify("Nieprawidłowy numer wyceny. Użyj formatu RRRR/MM/NNN (np. 2026/11/001).", isError: true);
+            _services.Notify("NieprawidĹ‚owy numer wyceny. UĹĽyj formatu RRRR/MM/NNN (np. 2026/11/001).", isError: true);
             return false;
         }
 
         if (await _services.Data.IsQuoteNumberTakenAsync(year, month, seq, Quote.Id))
         {
-            _services.Notify($"Wycena o numerze {Quote.FormatNumber(year, month, seq)} już istnieje.", isError: true);
+            _services.Notify($"Wycena o numerze {Quote.FormatNumber(year, month, seq)} juĹĽ istnieje.", isError: true);
             return false;
         }
 
@@ -782,7 +781,7 @@ public partial class QuoteEditorViewModel : ObservableObject
         await _services.Data.SaveQuoteAsync(Quote);
         PreviewNumber = Quote.Number;
         QuoteSaved?.Invoke();
-        _services.Notify($"Zapisano wycenę {Quote.Number}.");
+        _services.Notify($"Zapisano wycenÄ™ {Quote.Number}.");
         return true;
     }
 
@@ -796,11 +795,11 @@ public partial class QuoteEditorViewModel : ObservableObject
     {
         if (Quote.Items.Count == 0)
         {
-            _services.Notify("Wycena nie zawiera żadnych pozycji.", isError: true);
+            _services.Notify("Wycena nie zawiera ĹĽadnych pozycji.", isError: true);
             return;
         }
 
-        // Jeśli wycena nie ma jeszcze numeru, zapisujemy ją, by numer ROK/MIESIĄC/NUMER był spójny na PDF
+        // JeĹ›li wycena nie ma jeszcze numeru, zapisujemy jÄ…, by numer ROK/MIESIÄ„C/NUMER byĹ‚ spĂłjny na PDF
         if (Quote.Sequence == 0)
         {
             if (!await SaveAsync()) return;
@@ -816,7 +815,7 @@ public partial class QuoteEditorViewModel : ObservableObject
         var suffix = isInternal ? "wewnetrzny" : "oferta";
         var dlg = new SaveFileDialog
         {
-            Title = isInternal ? "Zapisz PDF wewnętrzny" : "Zapisz PDF dla klienta",
+            Title = isInternal ? "Zapisz PDF wewnÄ™trzny" : "Zapisz PDF dla klienta",
             Filter = "Plik PDF (*.pdf)|*.pdf",
             DefaultExt = ".pdf",
             InitialDirectory = defaultDir,
@@ -834,7 +833,7 @@ public partial class QuoteEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            _services.Notify("Błąd generowania PDF: " + ex.Message, isError: true);
+            _services.Notify("BĹ‚Ä…d generowania PDF: " + ex.Message, isError: true);
         }
     }
 }

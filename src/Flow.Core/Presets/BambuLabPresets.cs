@@ -573,12 +573,11 @@ public static class BambuLabPresets
     public static IReadOnlyList<BambuAmsAddonPreset> AmsAddons => Catalog.AmsAddons;
     public static BambuMaterialProfilesMapping MaterialProfilesMapping => Catalog.MaterialProfilesMapping;
 
-    public static bool IsHighTempEngineering(string? materialType)
-    {
-        if (string.IsNullOrWhiteSpace(materialType)) return false;
-        return Catalog.MaterialProfilesMapping.HighTempEngineering.Materials
-            .Any(m => string.Equals(m, materialType.Trim(), StringComparison.OrdinalIgnoreCase));
-    }
+    private static readonly HashSet<string> HighTempMaterials =
+        new(Catalog.MaterialProfilesMapping.HighTempEngineering.Materials, StringComparer.OrdinalIgnoreCase);
+
+    public static bool IsHighTempEngineering(string? materialType) =>
+        !string.IsNullOrWhiteSpace(materialType) && HighTempMaterials.Contains(materialType.Trim());
 
     public static Printer ToPrinter(BambuPrinterPreset preset)
     {

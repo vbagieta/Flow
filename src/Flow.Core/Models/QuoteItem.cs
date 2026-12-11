@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel.DataAnnotations.Schema;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -13,7 +13,7 @@ public partial class QuoteItem : ObservableObject
     [ObservableProperty] private string name = "Nowa pozycja";
     [ObservableProperty] private string description = "";
 
-    /// <summary>Liczba zamówionych sztuk.</summary>
+    /// <summary>Liczba zamĂłwionych sztuk.</summary>
     [ObservableProperty] private int quantity = 1;
 
     /// <summary>Ile sztuk powstaje w jednym wydruku (na jednym stole).</summary>
@@ -27,17 +27,17 @@ public partial class QuoteItem : ObservableObject
     /// <summary>Jednorazowy czas przygotowania (modelowanie, slicing) w minutach.</summary>
     [ObservableProperty] private decimal prepMinutes;
 
-    /// <summary>Czas obróbki jednej sztuki (zdjęcie podpór, szlifowanie) w minutach.</summary>
+    /// <summary>Czas obrĂłbki jednej sztuki (zdjÄ™cie podpĂłr, szlifowanie) w minutach.</summary>
     [ObservableProperty] private decimal postProcessMinutesPerPiece;
 
-    /// <summary>Dodatkowe koszty na sztukę (wkładki, magnesy, farba…).</summary>
+    /// <summary>Dodatkowe koszty na sztukÄ™ (wkĹ‚adki, magnesy, farbaâ€¦).</summary>
     [ObservableProperty] private decimal extraCostPerPiece;
     [ObservableProperty] private string extraCostDescription = "";
 
-    /// <summary>Rabat ilościowy na pozycję (%).</summary>
+    /// <summary>Rabat iloĹ›ciowy na pozycjÄ™ (%).</summary>
     [ObservableProperty] private decimal quantityDiscountPercent;
 
-    // ---- Drukarka (z kopią parametrów, by historia się nie zmieniała) ----
+    // ---- Drukarka (z kopiÄ… parametrĂłw, by historia siÄ™ nie zmieniaĹ‚a) ----
     [ObservableProperty] private int? printerId;
     [ObservableProperty] private string printerName = "";
     [ObservableProperty] private decimal printerAmortizationPerHour;
@@ -46,19 +46,18 @@ public partial class QuoteItem : ObservableObject
     [ObservableProperty] private bool printerIsEnclosed;
     [ObservableProperty] private bool printerHasHeatedChamber;
     [ObservableProperty] private bool useHeatedChamber;
-    [ObservableProperty] private decimal heatedChamberPowerWatts;
     [ObservableProperty] private decimal printerChamberHeatingDeltaWatts;
     [ObservableProperty] private bool isPowerWattsManual;
     [ObservableProperty] private bool printerMultiNozzleEnabled;
     [ObservableProperty] private decimal printerMultiNozzlePowerWatts;
     [ObservableProperty] private bool useMultiNozzle;
 
-    // ---- Zewnętrzne suszenie filamentu ----
+    // ---- ZewnÄ™trzne suszenie filamentu ----
     [ObservableProperty] private bool useExternalDrying;
     [ObservableProperty] private decimal dryingHours = 4m;
     [ObservableProperty] private decimal dryingPowerWatts = 60m;
 
-    // ---- Plik źródłowy (G-code / 3MF / STL) ----
+    // ---- Plik ĹşrĂłdĹ‚owy (G-code / 3MF / STL) ----
     [ObservableProperty] private string sourceFileName = "";
     /// <summary>Nazwa pliku w katalogu danych aplikacji (Files\).</summary>
     [ObservableProperty] private string storedFileName = "";
@@ -135,7 +134,7 @@ public partial class FilamentUsage : ObservableObject
     [ObservableProperty] private string colorHex = "#FFFFFF";
     /// <summary>Cena za kilogram w chwili wyceny (PLN/kg).</summary>
     [ObservableProperty] private decimal pricePerKg;
-    /// <summary>Zużycie na jeden wydruk (g).</summary>
+    /// <summary>ZuĹĽycie na jeden wydruk (g).</summary>
     [ObservableProperty] private decimal grams;
 
     public void ApplyFilament(Filament f)

@@ -1,21 +1,21 @@
-using Flow.Core.Materials;
+﻿using Flow.Core.Materials;
 using Flow.Core.Models;
 using Flow.Core.Presets;
 
 namespace Flow.Core.Pricing;
 
 /// <summary>
-/// Model wyceny (koszt + marża):
+/// Model wyceny (koszt + marĹĽa):
 /// <list type="bullet">
-/// <item>liczba wydruków = ⌈sztuki / sztuk na wydruk⌉</item>
-/// <item>materiał = Σ gramy × cena/kg × wydruki</item>
-/// <item>maszyna = (prąd + amortyzacja + serwis) × godziny druku</item>
-/// <item>ryzyko = (materiał + maszyna) × % nieudanych wydruków</item>
-/// <item>praca = (przygotowanie + obróbka × sztuki) × stawka</item>
-/// <item>koszt = materiał + maszyna + ryzyko + praca + dodatki</item>
-/// <item>cena = koszt × (1 + marża) − rabat ilościowy</item>
+/// <item>liczba wydrukĂłw = âŚsztuki / sztuk na wydrukâŚ‰</item>
+/// <item>materiaĹ‚ = ÎŁ gramy Ă— cena/kg Ă— wydruki</item>
+/// <item>maszyna = (prÄ…d + amortyzacja + serwis) Ă— godziny druku</item>
+/// <item>ryzyko = (materiaĹ‚ + maszyna) Ă— % nieudanych wydrukĂłw</item>
+/// <item>praca = (przygotowanie + obrĂłbka Ă— sztuki) Ă— stawka</item>
+/// <item>koszt = materiaĹ‚ + maszyna + ryzyko + praca + dodatki</item>
+/// <item>cena = koszt Ă— (1 + marĹĽa) â’ rabat iloĹ›ciowy</item>
 /// </list>
-/// Na poziomie zlecenia: rabat, pakowanie, wysyłka, minimum zamówienia, VAT.
+/// Na poziomie zlecenia: rabat, pakowanie, wysyĹ‚ka, minimum zamĂłwienia, VAT.
 /// </summary>
 public static class PricingEngine
 {
@@ -31,7 +31,7 @@ public static class PricingEngine
         decimal hoursPerPrint = Math.Max(0, item.PrintTimeMinutes) / 60m;
         decimal totalHours = hoursPerPrint * prints;
 
-        // Materiały
+        // MateriaĹ‚y
         var materials = item.FilamentUsages.Select(u =>
         {
             decimal total = Math.Max(0, u.Grams) * prints;
@@ -49,7 +49,7 @@ public static class PricingEngine
         decimal materialCost = materials.Sum(m => m.Cost);
         decimal totalGrams = materials.Sum(m => m.TotalGrams);
 
-        // Maszyna + komora grzana (czysta addytywność) + Multi-Nozzle + AMS + suszenie
+        // Maszyna + komora grzana (czysta addytywnoĹ›Ä‡) + Multi-Nozzle + AMS + suszenie
         decimal basePrinterWatts = Math.Max(0, item.PrinterPowerWatts);
         if (item.PrinterHasHeatedChamber && item.UseHeatedChamber)
             basePrinterWatts += Math.Max(0, item.PrinterChamberHeatingDeltaWatts);
@@ -92,7 +92,7 @@ public static class PricingEngine
         decimal unitNet = quantity > 0 ? Round2(priceAfterDiscount / quantity) : 0m;
         decimal netTotal = unitNet * quantity;
 
-        // Ostrzeżenia
+        // OstrzeĹĽenia
         if (item.PrinterId == null && string.IsNullOrEmpty(item.PrinterName)) warnings.Add("Nie wybrano drukarki.");
         if (item.PrintTimeMinutes <= 0) warnings.Add("Brak czasu druku.");
         if (item.FilamentUsages.Count == 0) warnings.Add("Brak filamentu.");
@@ -204,8 +204,8 @@ public static class PricingEngine
     }
 
     /// <summary>
-    /// Pobór mocy dla pozycji: wybieramy najbardziej wymagający materiał
-    /// (najwyższy profil mocy), bo to on decyduje o temperaturach stołu i dyszy.
+    /// PobĂłr mocy dla pozycji: wybieramy najbardziej wymagajÄ…cy materiaĹ‚
+    /// (najwyĹĽszy profil mocy), bo to on decyduje o temperaturach stoĹ‚u i dyszy.
     /// </summary>
     public static decimal ResolvePowerWatts(Printer printer, IEnumerable<string> materialTypes)
     {
@@ -227,7 +227,6 @@ public static class PricingEngine
             item.PrinterIsEnclosed = false;
             item.PrinterHasHeatedChamber = false;
             item.UseHeatedChamber = false;
-            item.HeatedChamberPowerWatts = 0;
             item.PrinterChamberHeatingDeltaWatts = 0;
             item.IsPowerWattsManual = false;
             item.PrinterMultiNozzleEnabled = false;
@@ -270,7 +269,6 @@ public static class PricingEngine
         if (!printer.HasHeatedChamber)
         {
             item.UseHeatedChamber = false;
-            item.HeatedChamberPowerWatts = 0;
         }
         else if (item.FilamentUsages.Any(u =>
             BambuLabPresets.IsHighTempEngineering(u.MaterialType) ||

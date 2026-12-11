@@ -1,4 +1,4 @@
-using Flow.Core.Models;
+﻿using Flow.Core.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Flow.Infrastructure.Data;
@@ -17,7 +17,6 @@ public static class DatabaseInitializer
     public static void EnsureSchema(FlowDbContext ctx)
     {
         TryAddColumn(ctx, "QuoteItems", "UseHeatedChamber", "INTEGER NOT NULL DEFAULT 0");
-        TryAddColumn(ctx, "QuoteItems", "HeatedChamberPowerWatts", "REAL NOT NULL DEFAULT 0");
         TryAddColumn(ctx, "QuoteItems", "UseExternalDrying", "INTEGER NOT NULL DEFAULT 0");
         TryAddColumn(ctx, "QuoteItems", "DryingHours", "REAL NOT NULL DEFAULT 4");
         TryAddColumn(ctx, "QuoteItems", "DryingPowerWatts", "REAL NOT NULL DEFAULT 60");
@@ -75,7 +74,7 @@ public static class DatabaseInitializer
         }
         catch
         {
-            // Kolumna już istnieje
+            // Kolumna juĹĽ istnieje
         }
     }
 
@@ -100,73 +99,3 @@ public static class DatabaseInitializer
     }
 }
 
-/// <summary>Dane startowe. Ceny są orientacyjne – zweryfikuj je w zakładkach Filamenty / Drukarki.</summary>
-public static class SeedData
-{
-    public static IEnumerable<Filament> BambuLabFilaments()
-    {
-        Filament F(string series, string type, string color, string hex, decimal price, decimal density) => new()
-        {
-            Manufacturer = "Bambu Lab",
-            Series = series,
-            MaterialType = type,
-            ColorName = color,
-            ColorHex = hex,
-            SpoolPrice = price,
-            SpoolWeightGrams = 1000,
-            Density = density,
-            Diameter = 1.75m
-        };
-
-        yield return F("PLA Basic", "PLA", "Czarny", "#000000", 89.99m, 1.26m);
-        yield return F("PLA Basic", "PLA", "Biały", "#FFFFFF", 89.99m, 1.26m);
-        yield return F("PLA Basic", "PLA", "Szary", "#8E9089", 89.99m, 1.26m);
-        yield return F("PLA Basic", "PLA", "Czerwony", "#C12E1F", 89.99m, 1.26m);
-        yield return F("PLA Basic", "PLA", "Niebieski", "#0A2989", 89.99m, 1.26m);
-        yield return F("PLA Matte", "PLA", "Charcoal (czarny mat)", "#000000", 99.99m, 1.32m);
-        yield return F("PLA Matte", "PLA", "Ivory White (biały mat)", "#FFFFFF", 99.99m, 1.32m);
-        yield return F("PETG HF", "PETG", "Czarny", "#000000", 89.99m, 1.25m);
-        yield return F("PETG HF", "PETG", "Biały", "#FFFFFF", 89.99m, 1.25m);
-        yield return F("ABS", "ABS", "Czarny", "#000000", 89.99m, 1.05m);
-        yield return F("ASA", "ASA", "Biały", "#FFFFFF", 109.99m, 1.05m);
-        yield return F("TPU 95A HF", "TPU", "Czarny", "#000000", 179.99m, 1.22m);
-        yield return F("PLA-CF", "PLA-CF", "Czarny", "#000000", 149.99m, 1.22m);
-    }
-
-    public static IEnumerable<Printer> BambuLabPrinters()
-    {
-        static List<PrinterPowerProfile> P(params (string type, decimal watts)[] items) =>
-            items.Select(i => new PrinterPowerProfile { MaterialType = i.type, AveragePowerWatts = i.watts }).ToList();
-
-        yield return new Printer
-        {
-            Manufacturer = "Bambu Lab", Model = "A1", PurchasePrice = 1599m, LifetimeHours = 5000, MaintenanceCostPerHour = 0.40m,
-            IsEnclosed = false, HasHeatedChamber = false, BuildVolumeX = 256, BuildVolumeY = 256, BuildVolumeZ = 256,
-            MaxNozzleTemperature = 300, MaxFilaments = 1, DefaultPowerWatts = 100,
-            PowerProfiles = [.. P(("PLA", 95), ("PETG", 115), ("TPU", 95))],
-            Notes = "Otwarta konstrukcja – nieodpowiednia dla ABS/ASA."
-        };
-        yield return new Printer
-        {
-            Manufacturer = "Bambu Lab", Model = "P1S", PurchasePrice = 2999m, LifetimeHours = 6000, MaintenanceCostPerHour = 0.50m,
-            IsEnclosed = true, HasHeatedChamber = false, BuildVolumeX = 256, BuildVolumeY = 256, BuildVolumeZ = 256,
-            MaxNozzleTemperature = 300, MaxFilaments = 4, DefaultPowerWatts = 120,
-            PowerProfiles = [.. P(("PLA", 110), ("PETG", 130), ("ABS", 170), ("ASA", 170), ("TPU", 110))]
-        };
-        yield return new Printer
-        {
-            Manufacturer = "Bambu Lab", Model = "X1 Carbon", PurchasePrice = 5999m, LifetimeHours = 8000, MaintenanceCostPerHour = 0.60m,
-            IsEnclosed = true, HasHeatedChamber = false, BuildVolumeX = 256, BuildVolumeY = 256, BuildVolumeZ = 256,
-            MaxNozzleTemperature = 300, MaxFilaments = 4, DefaultPowerWatts = 130,
-            PowerProfiles = [.. P(("PLA", 120), ("PETG", 140), ("ABS", 190), ("ASA", 190), ("PA", 200), ("PC", 210), ("PLA-CF", 120))]
-        };
-        yield return new Printer
-        {
-            Manufacturer = "Bambu Lab", Model = "H2D", PurchasePrice = 8499m, LifetimeHours = 10000, MaintenanceCostPerHour = 0.80m,
-            IsEnclosed = true, HasHeatedChamber = true, MaxChamberTemperature = 65,
-            BuildVolumeX = 325, BuildVolumeY = 320, BuildVolumeZ = 325,
-            MaxNozzleTemperature = 350, MaxFilaments = 8, DefaultPowerWatts = 180,
-            PowerProfiles = [.. P(("PLA", 160), ("PETG", 190), ("ABS", 300), ("ASA", 300), ("PA", 350), ("PA-CF", 350), ("PC", 360))]
-        };
-    }
-}
