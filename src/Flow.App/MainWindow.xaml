@@ -52,7 +52,7 @@
                                    Command="{Binding ToggleThemeCommand}"
                                    Icon="{ui:SymbolIcon WeatherMoon20}"
                                    Content="{Binding ThemeToggleLabel}" />
-                        <TextBlock Text="Flow v1.0  •  SQLite lokalnie"
+                        <TextBlock Text="{Binding AppVersionLabel}"
                                    FontSize="11"
                                    Margin="10,8,0,0"
                                    Foreground="{DynamicResource FlowTextMuted}" />

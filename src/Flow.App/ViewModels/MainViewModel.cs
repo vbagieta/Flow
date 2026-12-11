@@ -33,6 +33,15 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool isToastVisible;
     [ObservableProperty] private bool isDarkTheme = true;
 
+    public string AppVersionLabel { get; } = BuildVersionLabel();
+
+    private static string BuildVersionLabel()
+    {
+        var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        var ver = v != null ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.0.4";
+        return $"Flow v{ver}  •  SQLite lokalnie";
+    }
+
     public string ThemeToggleLabel => IsDarkTheme ? "Motyw jasny" : "Motyw ciemny";
 
     partial void OnIsDarkThemeChanged(bool value) => OnPropertyChanged(nameof(ThemeToggleLabel));
